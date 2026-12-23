@@ -1,6 +1,26 @@
 {
   "$schema": "https://opencode.ai/config.json",
+  "model": "google/gemini-3.5-flash-lite",
   "instructions": [
     "Never push changes to GitHub automatically; always ask for confirmation before pushing to remote repositories."
-  ]
+  ],
+  "tool_output": {
+    "max_lines": 500,
+    "max_bytes": 16384
+  },
+  "compaction": {
+    "auto": true,
+    "keep": {
+      "tokens": 8000
+    },
+    "buffer": "85%"
+  },
+  "watcher": {
+    "ignore": [
+      "node_modules/**",
+      "dist/**",
+      "build/**",
+      ".git/**"
+    ]
+  }
 }

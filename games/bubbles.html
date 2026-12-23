@@ -43,9 +43,20 @@
         let bubbles = [], pops = [], audioCtx;
         const colors = ['#90e0ef', '#caf0f8', '#ffafcc', '#bde0fe', '#ffd166', '#80ed99'];
 
-        function popSound() {
+        function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch(e) {}
+        }
+
+        function popSound() {
+            ensureAudio();
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(300 + Math.random() * 250, audioCtx.currentTime);

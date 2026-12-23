@@ -112,12 +112,22 @@
         }
 
         let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch(e) {}
+        }
         // Pentatonic Jingle Bell Scale (C major pentatonic in high sparkling registers: C5, D5, E5, G5, A5, C6, D6, E6)
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
 
         function playPentatonicJingle() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            ensureAudio();
 
             // Play a sparkling 3-note pentatonic arpeggio cascade like magical jingle bells
             const noteCount = 3;

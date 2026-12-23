@@ -61,16 +61,22 @@
         // Web Audio API for gentle, pleasant xylophone-like chimes (no external audio files needed)
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch(e) {}
+        }
         // Pentatonic scale frequencies (always sounds harmonious no matter what order played)
         const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
 
         function playChime() {
-            if (!audioCtx) {
-                audioCtx = new AudioContext();
-            }
-            if (audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            ensureAudio();
             
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();

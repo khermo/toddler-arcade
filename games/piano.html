@@ -47,10 +47,20 @@
         ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
         let audioCtx;
-        function playKey(el) {
-            if (!el || !el.classList.contains('key')) return;
+        function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch(e) {}
+        }
+        function playKey(el) {
+            if (!el || !el.classList.contains('key')) return;
+            ensureAudio();
             const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
             osc.type = 'triangle';
             osc.frequency.value = parseFloat(el.dataset.freq);
