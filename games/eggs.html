@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Dino Eggs</title>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
@@ -17,7 +17,7 @@
         #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
 
         /* Dino */
-        #dino { position: fixed; bottom: 2%; left: 50%; transform: translateX(-50%); width: min(46vmin, 300px); z-index: 5; }
+        #dino { position: fixed; bottom: calc(11% + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(46vmin, 300px); z-index: 5; }
         #dino svg { display: block; width: 100%; height: auto; overflow: visible; }
         #tail, #head, #legs { transform-box: fill-box; }
         #tail { transform-origin: 90% 80%; animation: wag 2.2s ease-in-out infinite; }
@@ -33,7 +33,7 @@
         @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 
         /* Nest + eggs */
-        #nest { position: fixed; bottom: 1%; left: 50%; transform: translateX(-50%); width: min(90vmin, 560px); height: min(22vmin, 130px); z-index: 4; }
+        #nest { position: fixed; bottom: calc(8% + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(90vmin, 560px); height: min(22vmin, 130px); z-index: 4; }
         .slot { position: absolute; bottom: 0; width: min(17vmin, 110px); height: min(21vmin, 135px); display: flex; align-items: flex-end; justify-content: center; }
         .egg {
             width: 82%; height: 92%; position: relative;
