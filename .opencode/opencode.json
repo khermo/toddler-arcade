@@ -1,0 +1,6 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "Never push changes to GitHub automatically; always ask for confirmation before pushing to remote repositories."
+  ]
+}
