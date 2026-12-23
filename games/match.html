@@ -85,33 +85,44 @@
         <div class="choice" id="btn0">🐶</div>
         <div class="choice" id="btn1">🐱</div>
     </div>
-
-    <script>
+<script>
         // 3-Second Toddler-Proof Exit
-        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
-        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
+
+        const startHold = e => {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        };
         const updateHold = () => {
             const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
             exitFill.style.height = pct + '%';
             if (pct >= 100) window.location.href = '../index.html';
             else holdTimer = requestAnimationFrame(updateHold);
         };
-        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
-        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
-        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+        const cancelHold = e => {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        };
 
-        // iOS-Safe Offline Speech & Sound Effects
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        // iOS & Chrome Safe Speech Synthesis
+        let activeUtterance = null;
         function speak(text) {
             if (!('speechSynthesis' in window)) return;
             if (window.speechSynthesis.speaking) {
                 window.speechSynthesis.cancel();
             }
-            const msg = new SpeechSynthesisUtterance(text);
-            msg.lang = 'en-US';
-            msg.rate = 0.92;
-            msg.pitch = 1.15;
-            window.speechSynthesis.speak(msg);
+            activeUtterance = new SpeechSynthesisUtterance(text);
+            activeUtterance.lang = 'en-US';
+            activeUtterance.rate = 0.92;
+            activeUtterance.pitch = 1.15;
+            window.speechSynthesis.speak(activeUtterance);
         }
 
         let audioCtx;
@@ -119,37 +130,52 @@
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
         }
+
         function playWrongSound() {
             ensureAudio();
-            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(190, audioCtx.currentTime);
             osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.25);
             gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
-            osc.connect(gain); gain.connect(audioCtx.destination);
-            osc.start(); osc.stop(audioCtx.currentTime + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.28);
         }
+
         function playWinSound() {
             ensureAudio();
             const notes = [523.25, 659.25, 783.99, 1046.50];
             notes.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
                 osc.type = 'triangle';
                 osc.frequency.value = freq;
                 const t = audioCtx.currentTime + idx * 0.08;
                 gain.gain.setValueAtTime(0.25, t);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-                osc.connect(gain); gain.connect(audioCtx.destination);
-                osc.start(t); osc.stop(t + 0.5);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.5);
             });
         }
 
         // Confetti Celebration
-        const canvas = document.getElementById('confetti'), ctx = canvas.getContext('2d');
-        let w, h, particles = [];
-        const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
-        window.addEventListener('resize', resize); resize();
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        let particles = [];
+        const resize = () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', resize);
+        resize();
+
         const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF9F1C', '#FFAFCC'];
 
         function burstConfetti() {
@@ -157,20 +183,36 @@
                 const angle = Math.random() * Math.PI * 2;
                 const speed = 4 + Math.random() * 9;
                 particles.push({
-                    x: w / 2, y: h * 0.45,
-                    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 3,
-                    r: 8 + Math.random() * 8, color: sparkColors[i % sparkColors.length], alpha: 1
+                    x: w / 2,
+                    y: h * 0.45,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    r: 8 + Math.random() * 8,
+                    color: sparkColors[i % sparkColors.length],
+                    alpha: 1
                 });
             }
         }
+
         function loop() {
             ctx.clearRect(0, 0, w, h);
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
-                p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.alpha -= 0.018;
-                if (p.alpha <= 0) { particles.splice(i, 1); continue; }
-                ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
-                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25;
+                p.alpha -= 0.018;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             }
             requestAnimationFrame(loop);
         }
@@ -192,14 +234,16 @@
         const targetCard = document.getElementById('targetCard');
         const animalLabel = document.getElementById('animalLabel');
         const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
-        let currentTarget = null, locked = false, hasInteracted = false;
+        let currentTarget = null;
+        let locked = false;
+        let hasInteracted = false;
 
         function nextRound() {
             locked = false;
             document.body.classList.remove('wrong-flash', 'right-flash');
             buttons.forEach(b => b.classList.remove('wrong', 'correct'));
 
-            const pool = [...animals];
+            const pool = animals.slice();
             const tIdx = Math.floor(Math.random() * pool.length);
             currentTarget = pool.splice(tIdx, 1)[0];
             const decoy = pool[Math.floor(Math.random() * pool.length)];
@@ -207,50 +251,66 @@
             targetCard.textContent = currentTarget.emoji;
             animalLabel.textContent = currentTarget.name;
             targetCard.style.transform = 'scale(0.8)';
-            requestAnimationFrame(() => targetCard.style.transform = 'scale(1)');
+            requestAnimationFrame(() => {
+                targetCard.style.transform = 'scale(1)';
+            });
 
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
-buttons.forEach((btn, i) => {
-btn.textContent = options[i].emoji;
-btn.dataset.name = options[i].name;
-});
-if (hasInteracted) speak(Find the ${currentTarget.name});
-}
-targetCard.addEventListener('touchstart', e => {
-e.preventDefault();
-hasInteracted = true;
-speak(currentTarget.name);
-}, {passive: false});
-targetCard.addEventListener('mousedown', () => {
-hasInteracted = true;
-speak(currentTarget.name);
-});
-function handlePick(idx) {
-if (locked) return;
-hasInteracted = true;
-const btn = buttons[idx];
-if (btn.textContent === currentTarget.emoji) {
-locked = true;
-playWinSound();
-speak(Yay! ${currentTarget.name}!);
-burstConfetti();
-document.body.classList.remove('wrong-flash');
-document.body.classList.add('right-flash');
-btn.classList.add('correct');
-targetCard.style.transform = 'scale(1.15)';
-setTimeout(nextRound, 1450);
-} else {
-playWrongSound();
-speak(That's a ${btn.dataset.name});
-document.body.classList.add('wrong-flash');
-btn.classList.remove('wrong');
-void btn.offsetWidth;
-btn.classList.add('wrong');
-setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
-}
-}
-buttons.forEach((btn, idx) => {
-btn.addEventListener('touchstart', e => { e.preventDefault(); handlePick(idx); }, {passive: false});
-btn.addEventListener('mousedown', () => handlePick(idx));
-});
-nextRound();
+            buttons.forEach((btn, i) => {
+                btn.textContent = options[i].emoji;
+                btn.dataset.name = options[i].name;
+            });
+
+            if (hasInteracted) {
+                speak('Find the ' + currentTarget.name);
+            }
+        }
+
+        targetCard.addEventListener('touchstart', e => {
+            e.preventDefault();
+            hasInteracted = true;
+            speak(currentTarget.name);
+        }, { passive: false });
+
+        targetCard.addEventListener('mousedown', () => {
+            hasInteracted = true;
+            speak(currentTarget.name);
+        });
+
+        function handlePick(idx) {
+            if (locked) return;
+            hasInteracted = true;
+            const btn = buttons[idx];
+            if (btn.textContent === currentTarget.emoji) {
+                locked = true;
+                playWinSound();
+                speak('Yay! ' + currentTarget.name + '!');
+                burstConfetti();
+                document.body.classList.remove('wrong-flash');
+                document.body.classList.add('right-flash');
+                btn.classList.add('correct');
+                targetCard.style.transform = 'scale(1.15)';
+                setTimeout(nextRound, 1450);
+            } else {
+                playWrongSound();
+                speak('That is a ' + btn.dataset.name);
+                document.body.classList.add('wrong-flash');
+                btn.classList.remove('wrong');
+                void btn.offsetWidth;
+                btn.classList.add('wrong');
+                setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
+            }
+        }
+
+        buttons.forEach((btn, idx) => {
+            btn.addEventListener('touchstart', e => {
+                e.preventDefault();
+                handlePick(idx);
+            }, { passive: false });
+            btn.addEventListener('mousedown', () => handlePick(idx));
+        });
+
+        nextRound();
+</script>
+</body>
+</html>
