@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Magic Light Switch</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111827; transition: background-color 0.5s; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <canvas id="c"></canvas>
+    <script>
+        // 3-Second Hold-to-Exit Logic
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+
+        function startHold(e) {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        }
+        function updateHold() {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        }
+        function cancelHold(e) {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        }
+
+        exitBtn.addEventListener('touchstart', startHold, { passive: false });
+        exitBtn.addEventListener('touchend', cancelHold);
+        exitBtn.addEventListener('mousedown', startHold);
+        exitBtn.addEventListener('mouseup', cancelHold);
+        exitBtn.addEventListener('mouseleave', cancelHold);
+
+        // Game Logic: Light Switches & Hanging Bulbs
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+
+        const resize = () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            setupLamps();
+        };
+        window.addEventListener('resize', resize);
+
+        const lampData = [
+            { color: '#FF595E', name: 'Red', note: 523.25 },   // C5
+            { color: '#FFCA3A', name: 'Yellow', note: 587.33 },// D5
+            { color: '#8AC926', name: 'Green', note: 659.25 }, // E5
+            { color: '#1982C4', name: 'Blue', note: 783.99 },  // G5
+            { color: '#6A4C93', name: 'Purple', note: 880.00 },// A5
+            { color: '#FF924C', name: 'Orange', note: 1046.50 }// C6
+        ];
+
+        let lamps = [];
+        let particles = [];
+
+        function setupLamps() {
+            lamps = [];
+            const count = Math.min(lampData.length, w < 600 ? 4 : 6);
+            const spacing = w / (count + 1);
+
+            for (let i = 0; i < count; i++) {
+                const data = lampData[i];
+                lamps.push({
+                    id: i,
+                    x: spacing * (i + 1),
+                    lampY: h * 0.28,
+                    switchY: h * 0.78,
+                    radius: Math.min(50, w / (count * 2.5)),
+                    color: data.color,
+                    note: data.note,
+                    on: false,
+                    glowIntensity: 0
+                });
+            }
+        }
+
+        let audioCtx;
+        function playChime(freq) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = freq;
+
+            const now = audioCtx.currentTime;
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.8);
+        }
+
+        function triggerLamp(lamp, touchX, touchY) {
+            lamp.on = !lamp.on;
+            if (lamp.on) {
+                lamp.glowIntensity = 1;
+                playChime(lamp.note);
+
+                // Spawn sparkles around the bulb
+                for (let i = 0; i < 15; i++) {
+                    const angle = (Math.PI * 2 / 15) * i;
+                    const speed = 2 + Math.random() * 4;
+                    particles.push({
+                        x: lamp.x,
+                        y: lamp.lampY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        r: 5 + Math.random() * 5,
+                        color: lamp.color,
+                        alpha: 1
+                    });
+                }
+            } else {
+                lamp.glowIntensity = 0;
+                playChime(lamp.note * 0.75); // lower pitch when turning off
+            }
+        }
+
+        function handleTouch(clientX, clientY) {
+            for (let lamp of lamps) {
+                // Check if switch at bottom is tapped
+                const dxSwitch = clientX - lamp.x;
+                const dySwitch = clientY - lamp.switchY;
+                const switchRadius = lamp.radius * 0.9;
+
+                // Check if bulb at top is tapped
+                const dxBulb = clientX - lamp.x;
+                const dyBulb = clientY - lamp.lampY;
+                const bulbRadius = lamp.radius;
+
+                if ((dxSwitch * dxSwitch + dySwitch * dySwitch < switchRadius * switchRadius * 1.5) ||
+                    (dxBulb * dxBulb + dyBulb * dyBulb < bulbRadius * bulbRadius * 1.5)) {
+                    triggerLamp(lamp, clientX, clientY);
+                    break;
+                }
+            }
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                handleTouch(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('mousedown', e => {
+            if (e.target !== exitBtn) {
+                handleTouch(e.clientX, e.clientY);
+            }
+        });
+
+        resize();
+
+        function loop() {
+            // Calculate ambient background glow based on active lamps
+            let activeCount = lamps.filter(l => l.on).length;
+            ctx.fillStyle = activeCount > 0 ? '#1f2937' : '#111827';
+            ctx.fillRect(0, 0, w, h);
+
+            // Draw connections (wires/cords from ceiling to lamps)
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#4b5563';
+            for (let lamp of lamps) {
+                ctx.beginPath();
+                ctx.moveTo(lamp.x, 0);
+                ctx.lineTo(lamp.x, lamp.lampY - lamp.radius);
+                ctx.stroke();
+            }
+
+            // Draw Lamps & Switches
+            for (let lamp of lamps) {
+                if (lamp.glowIntensity > 0) {
+                    lamp.glowIntensity *= 0.96;
+                }
+
+                // 1. Draw Lamp Bulb at Top
+                ctx.save();
+                if (lamp.on) {
+                    // Glow aura
+                    const gradient = ctx.createRadialGradient(lamp.x, lamp.lampY, 5, lamp.x, lamp.lampY, lamp.radius * 2.5);
+                    gradient.addColorStop(0, lamp.color);
+                    gradient.addColorStop(1, 'transparent');
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.arc(lamp.x, lamp.lampY, lamp.radius * 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Bulb shape
+                ctx.fillStyle = lamp.on ? lamp.color : '#374151';
+                ctx.beginPath();
+                ctx.arc(lamp.x, lamp.lampY, lamp.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = lamp.on ? '#FFFFFF' : '#4b5563';
+                ctx.stroke();
+
+                // Bulb highlight
+                if (lamp.on) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                    ctx.beginPath();
+                    ctx.arc(lamp.x - lamp.radius * 0.3, lamp.lampY - lamp.radius * 0.3, lamp.radius * 0.25, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                // 2. Draw Switch at Bottom
+                ctx.save();
+                ctx.translate(lamp.x, lamp.switchY);
+
+                // Switch plate backing
+                ctx.fillStyle = '#1f2937';
+                ctx.strokeStyle = lamp.color;
+                ctx.lineWidth = 4;
+                const swW = lamp.radius * 1.4;
+                const swH = lamp.radius * 1.8;
+                ctx.beginPath();
+                ctx.roundRect(-swW/2, -swH/2, swW, swH, 16);
+                ctx.fill();
+                ctx.stroke();
+
+                // Switch toggle button (slides up when ON, down when OFF)
+                ctx.fillStyle = lamp.on ? lamp.color : '#4b5563';
+                ctx.beginPath();
+                const btnW = swW * 0.7;
+                const btnH = swH * 0.45;
+                const btnY = lamp.on ? -btnH * 0.8 : btnH * 0.1;
+                ctx.roundRect(-btnW/2, btnY, btnW, btnH, 10);
+                ctx.fill();
+
+                // Label on switch
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lamp.on ? 'ON' : 'OFF', 0, btnY + btnH/2);
+
+                ctx.restore();
+            }
+
+            // Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.02;
+                p.r *= 0.95;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
