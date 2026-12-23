@@ -101,11 +101,14 @@
         ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
         ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // Offline Speech & Sound Effects
+        // iOS-Safe Offline Speech & Sound Effects
         function speak(text) {
             if (!('speechSynthesis' in window)) return;
-            window.speechSynthesis.cancel();
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
             const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'en-US';
             msg.rate = 0.92;
             msg.pitch = 1.15;
             window.speechSynthesis.speak(msg);
@@ -207,16 +210,21 @@
             requestAnimationFrame(() => targetCard.style.transform = 'scale(1)');
 
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
-            buttons.forEach((btn, i) => {
-                btn.textContent = options[i].emoji;
-                btn.dataset.name = options[i].name;
-            });
-
+buttons.forEach((btn, i) => {
+btn.textContent = options[i].emoji;
+btn.dataset.name = options[i].name;
+});
 if (hasInteracted) speak(Find the ${currentTarget.name});
 }
-// Tapping the top target card repeats the animal's name
-targetCard.addEventListener('touchstart', e => { e.preventDefault(); hasInteracted = true; speak(currentTarget.name); }, {passive: false});
-targetCard.addEventListener('mousedown', () => { hasInteracted = true; speak(currentTarget.name); });
+targetCard.addEventListener('touchstart', e => {
+e.preventDefault();
+hasInteracted = true;
+speak(currentTarget.name);
+}, {passive: false});
+targetCard.addEventListener('mousedown', () => {
+hasInteracted = true;
+speak(currentTarget.name);
+});
 function handlePick(idx) {
 if (locked) return;
 hasInteracted = true;
