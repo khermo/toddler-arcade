@@ -267,11 +267,11 @@
                 btn.dataset.color = options[i].name;
             });
 
-            // 1-second delay before showing bottom choices
+            // 2-second delay before showing bottom choices
             revealTimer = setTimeout(() => {
                 buttons.forEach(b => b.classList.remove('hidden'));
                 locked = false;
-            }, 1000);
+            }, 2000);
         }
 
         function handlePick(idx) {
