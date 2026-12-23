@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toddler-arcade-v1';
+const CACHE_NAME = 'toddler-arcade-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -6,8 +6,10 @@ const ASSETS = [
   './icon.png',
   './games/touch-pop.html',
   './games/bubbles.html',
-  './games/piano.html'
+  './games/piano.html',
+  './games/match.html'
 ];
+
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
