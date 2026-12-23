@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Christmas Peekaboo</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <canvas id="c"></canvas>
+    <script>
+        // 3-Second Hold-to-Exit Logic
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+
+        function startHold(e) {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        }
+        function updateHold() {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        }
+        function cancelHold(e) {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        }
+
+        exitBtn.addEventListener('touchstart', startHold, { passive: false });
+        exitBtn.addEventListener('touchend', cancelHold);
+        exitBtn.addEventListener('mousedown', startHold);
+        exitBtn.addEventListener('mouseup', cancelHold);
+        exitBtn.addEventListener('mouseleave', cancelHold);
+
+        // Game Logic: Peekaboo Boxes with Santa & Reindeer
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        const resize = () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            setupBoxes();
+        };
+        window.addEventListener('resize', resize);
+
+        let boxes = [];
+        let particles = [];
+        let snowflakes = [];
+
+        for (let i = 0; i < 40; i++) {
+            snowflakes.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: 1 + Math.random() * 3,
+                vy: 0.5 + Math.random() * 1.5,
+                vx: (Math.random() - 0.5) * 0.5
+            });
+        }
+
+        const characters = ['🎅', '🦌', '🎁', '⭐', '🎄', '⛄', '🍪', '🔔'];
+        const boxColors = ['#E63946', '#2A9D8F', '#F4A261', '#457B9D', '#9b5de5', '#f15bb5'];
+
+        function setupBoxes() {
+            boxes = [];
+            const cols = w > 768 ? 3 : 2;
+            const rows = 2;
+            const boxWidth = Math.min(220, w / (cols + 1));
+            const boxHeight = Math.min(220, h / (rows + 2));
+            
+            const totalW = cols * boxWidth + (cols - 1) * 30;
+            const totalH = rows * boxHeight + (rows - 1) * 30;
+            const startX = (w - totalW) / 2 + boxWidth / 2;
+            const startY = (h - totalH) / 2 + boxHeight / 2 + 30;
+
+            let index = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    boxes.push({
+                        x: startX + c * (boxWidth + 30),
+                        y: startY + r * (boxHeight + 30),
+                        size: boxWidth,
+                        color: boxColors[index % boxColors.length],
+                        open: false,
+                        openProgress: 0,
+                        character: characters[index % characters.length],
+                        bounce: 0
+                    });
+                    index++;
+                }
+            }
+        }
+
+        let audioCtx;
+        // Pentatonic Jingle Bell Scale (C major pentatonic in high sparkling registers: C5, D5, E5, G5, A5, C6, D6, E6)
+        const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+        function playPentatonicJingle() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            // Play a sparkling 3-note pentatonic arpeggio cascade like magical jingle bells
+            const noteCount = 3;
+            for (let i = 0; i < noteCount; i++) {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                
+                // Pick a random pentatonic note from upper registers
+                const freq = pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)];
+                osc.frequency.value = freq;
+                osc.type = 'sine'; // pure bell/music box tone
+
+                const now = audioCtx.currentTime + i * 0.06;
+                gain.gain.setValueAtTime(0.25, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.6);
+            }
+        }
+
+        function triggerPeekaboo(box, x, y) {
+            playPentatonicJingle();
+            box.open = true;
+            box.openProgress = 1;
+            box.bounce = 15;
+
+            // Sparkles
+            for (let i = 0; i < 15; i++) {
+                const angle = (Math.PI * 2 / 15) * i;
+                const speed = 2 + Math.random() * 4;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: 6 + Math.random() * 6,
+                    color: ['#FFD700', '#FF595E', '#FFFFFF', '#8AC926'][Math.floor(Math.random() * 4)],
+                    alpha: 1
+                });
+            }
+
+            // Auto close after 1.8 seconds so toddler can tap again
+            setTimeout(() => {
+                box.open = false;
+                box.character = characters[Math.floor(Math.random() * characters.length)];
+            }, 1800);
+        }
+
+        function handleTouch(clientX, clientKey) {
+            for (let box of boxes) {
+                const dx = clientX - box.x;
+                const dy = clientKey - box.y;
+                if (Math.abs(dx) < box.size / 2 && Math.abs(dy) < box.size / 2) {
+                    triggerPeekaboo(box, clientX, clientKey);
+                    break;
+                }
+            }
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                handleTouch(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('mousedown', e => {
+            if (e.target !== exitBtn) {
+                handleTouch(e.clientX, e.clientY);
+            }
+        });
+
+        resize();
+
+        function loop() {
+            ctx.clearRect(0, 0, w, h);
+
+            // Snowflakes
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            for (let s of snowflakes) {
+                s.y += s.vy;
+                s.x += s.vx;
+                if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+                if (s.x > w) s.x = 0;
+                if (s.x < 0) s.x = w;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Boxes / Peekaboo cards
+            for (let box of boxes) {
+                if (box.bounce > 0) box.bounce *= 0.85;
+
+                ctx.save();
+                ctx.translate(box.x, box.y + box.bounce);
+
+                if (box.open) {
+                    // Character popping out above/behind
+                    ctx.font = Math.floor(box.size * 0.7) + 'px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(box.character, 0, -box.size * 0.6);
+                }
+
+                // Draw Gift Box / Door
+                ctx.fillStyle = box.color;
+                ctx.beginPath();
+                const r = 24;
+                const sz = box.size;
+                ctx.roundRect(-sz/2, -sz/2, sz, sz, r);
+                ctx.fill();
+
+                // Ribbon / bow decoration on box
+                ctx.fillStyle = '#FFD700';
+                ctx.fillRect(-sz/2, -10, sz, 20);
+                ctx.fillRect(-10, -sz/2, 20, sz);
+
+                // Lid / text prompt when closed
+                if (!box.open) {
+                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.font = 'bold 24px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('🎁 Tap!', 0, 0);
+                }
+
+                ctx.restore();
+            }
+
+            // Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.025;
+                p.r *= 0.95;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
