@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Piano</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111; display: flex; flex-direction: column; }
+        .key {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            font-size: 48px; transition: transform 0.08s, filter 0.08s;
+            border-bottom: 4px solid rgba(0,0,0,0.2);
+        }
+        .key.active { transform: scale(0.97); filter: brightness(1.3); }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.3);
+            background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.6);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.8); z-index: -1; }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <div class="key" data-freq="261.63" style="background:#FF595E;">🍎</div>
+    <div class="key" data-freq="293.66" style="background:#FF924C;">🍊</div>
+    <div class="key" data-freq="329.63" style="background:#FFCA3A;">🍌</div>
+    <div class="key" data-freq="392.00" style="background:#8AC926;">🐸</div>
+    <div class="key" data-freq="440.00" style="background:#1982C4;">🐳</div>
+    <div class="key" data-freq="523.25" style="background:#6A4C93;">🍇</div>
+
+    <script>
+        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        };
+        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
+        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
+        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        let audioCtx;
+        function playKey(el) {
+            if (!el || !el.classList.contains('key')) return;
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.value = parseFloat(el.dataset.freq);
+            gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.9);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.9);
+
+            el.classList.add('active');
+            setTimeout(() => el.classList.remove('active'), 180);
+        }
+
+        const activeTouches = new Map();
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                const el = document.elementFromPoint(t.clientX, t.clientY);
+                activeTouches.set(t.identifier, el);
+                playKey(el);
+            }
+        }, {passive: false});
+
+        window.addEventListener('touchmove', e => {
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                const el = document.elementFromPoint(t.clientX, t.clientY);
+                if (el !== activeTouches.get(t.identifier)) {
+                    activeTouches.set(t.identifier, el);
+                    playKey(el);
+                }
+            }
+        }, {passive: false});
+
+        document.querySelectorAll('.key').forEach(k => k.addEventListener('mousedown', () => playKey(k)));
+    </script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Toddler Touch Pop</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Touch Pop">
+    <link rel="apple-touch-icon" href="icon.png">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Prevents scrolling and zooming on touchscreens */
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #1a1a2e;
+            transition: background-color 1.5s ease;
+            font-family: sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Friendly emojis & bright colors for 2-year-olds
+        const emojis = ['🐶', '🐱', '🐷', '🐸', '🦁', '🐵', '🦆', '🐝', '🐞', '🦋', '🐢', '🐠', '🚗', '🚀', '⭐', '🌈', '🍎', '🎈'];
+        const bgColors = ['#1a1a2e', '#16213e', '#1b262c', '#222831', '#2c1e38', '#1e382b'];
+        const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF9F1C'];
+        
+        let items = [];
+        let particles = [];
+        let tapCount = 0;
+
+        // Web Audio API for gentle, pleasant xylophone-like chimes (no external audio files needed)
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        // Pentatonic scale frequencies (always sounds harmonious no matter what order played)
+        const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+        function playChime() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine';
+            const freq = notes[Math.floor(Math.random() * notes.length)];
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.8);
+        }
+
+        function spawnItem(x, y) {
+            playChime();
+            const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+            items.push({
+                x: x,
+                y: y,
+                emoji: emoji,
+                size: 10,
+                targetSize: 110 + Math.random() * 40, // Very large for little eyes
+                vx: (Math.random() - 0.5) * 3,
+                vy: -1.5 - Math.random() * 2, // Gently floats up
+                alpha: 1,
+                rotation: (Math.random() - 0.5) * 0.4
+            });
+
+            // Create burst of colorful circles
+            for (let i = 0; i < 12; i++) {
+                const angle = (Math.PI * 2 / 12) * i;
+                const speed = 3 + Math.random() * 4;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    radius: 8 + Math.random() * 8,
+                    color: sparkColors[Math.floor(Math.random() * sparkColors.length)],
+                    alpha: 1
+                });
+            }
+
+            // Gently shift background color every 10 taps
+            tapCount++;
+            if (tapCount % 10 === 0) {
+                const nextBg = bgColors[Math.floor(Math.random() * bgColors.length)];
+                document.body.style.backgroundColor = nextBg;
+            }
+        }
+
+        function spawnTrail(x, y) {
+            particles.push({
+                x: x,
+                y: y,
+                vx: (Math.random() - 0.5) * 2,
+                vy: (Math.random() - 0.5) * 2,
+                radius: 6 + Math.random() * 6,
+                color: sparkColors[Math.floor(Math.random() * sparkColors.length)],
+                alpha: 1
+            });
+        }
+
+        // Touch & Mouse Event Listeners (Supports multi-touch for enthusiastic toddler hands!)
+        window.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                spawnItem(touch.clientX, touch.clientY);
+            }
+        }, { passive: false });
+
+        window.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                spawnTrail(touch.clientX, touch.clientY);
+            }
+        }, { passive: false });
+
+        // Mouse fallbacks for testing on a PC
+        let isMouseDown = false;
+        window.addEventListener('mousedown', (e) => {
+            isMouseDown = true;
+            spawnItem(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (isMouseDown) spawnTrail(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => isMouseDown = false);
+
+        // Main Animation Loop
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Update and draw particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.025;
+                p.radius *= 0.96;
+
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Update and draw emojis
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = items.length - 1; i >= 0; i--) {
+                let item = items[i];
+                
+                // Pop-in elastic growth
+                item.size += (item.targetSize - item.size) * 0.15;
+                item.x += item.vx;
+                item.y += item.vy;
+                item.alpha -= 0.008; // Stays on screen for a couple seconds
+
+                if (item.alpha <= 0) {
+                    items.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = item.alpha;
+                ctx.translate(item.x, item.y);
+                ctx.rotate(item.rotation);
+                ctx.font = `${Math.floor(item.size)}px sans-serif`;
+                ctx.fillText(item.emoji, 0, 0);
+                ctx.restore();
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js');
+            });
+        }
+
+    </script>
+</body>
+</html>

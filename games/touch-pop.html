@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Animal Pop</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; transition: background-color 1.5s; }
+        canvas { display: block; width: 100%; height: 100%; }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <canvas id="c"></canvas>
+    <script>
+        // 3-Second Hold-to-Exit Logic
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+        function startHold(e) {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        }
+        function updateHold() {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        }
+        function cancelHold(e) {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        }
+        exitBtn.addEventListener('touchstart', startHold, {passive: false});
+        exitBtn.addEventListener('touchend', cancelHold);
+        exitBtn.addEventListener('mousedown', startHold);
+        exitBtn.addEventListener('mouseup', cancelHold);
+        exitBtn.addEventListener('mouseleave', cancelHold);
+
+        // Game Logic
+        const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+        let w, h;
+        const resize = () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; };
+        window.addEventListener('resize', resize); resize();
+
+        const emojis = ['🐶','🐱','🐷','🐸','🦁','🐵','🦆','🐝','🦋','🐢','🐠','🚗','🚀','⭐','🌈','🍎','🎈'];
+        const bgColors = ['#1a1a2e','#16213e','#1b262c','#222831','#2c1e38','#1e382b'];
+        const sparkColors = ['#FF595E','#FFCA3A','#8AC926','#1982C4','#6A4C93','#FF9F1C'];
+        let items = [], particles = [], taps = 0, audioCtx;
+        const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
+        function chime() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.7);
+        }
+
+        function spawn(x, y) {
+            chime();
+            items.push({
+                x, y, emoji: emojis[Math.floor(Math.random() * emojis.length)],
+                size: 10, target: 115 + Math.random() * 35,
+                vx: (Math.random() - 0.5) * 3, vy: -1.5 - Math.random() * 2,
+                alpha: 1, rot: (Math.random() - 0.5) * 0.4
+            });
+            for (let i = 0; i < 12; i++) {
+                const a = (Math.PI * 2 / 12) * i, s = 3 + Math.random() * 4;
+                particles.push({
+                    x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                    r: 8 + Math.random() * 8, color: sparkColors[i % sparkColors.length], alpha: 1
+                });
+            }
+            if (++taps % 10 === 0) document.body.style.backgroundColor = bgColors[Math.floor(Math.random() * bgColors.length)];
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) spawn(t.clientX, t.clientY);
+        }, {passive: false});
+        window.addEventListener('mousedown', e => { if (e.target !== exitBtn) spawn(e.clientX, e.clientY); });
+
+        function loop() {
+            ctx.clearRect(0, 0, w, h);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i]; p.x += p.vx; p.y += p.vy; p.alpha -= 0.025; p.r *= 0.96;
+                if (p.alpha <= 0) { particles.splice(i, 1); continue; }
+                ctx.save(); ctx.globalAlpha = p.alpha; ctx.fillStyle = p.color;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            }
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i]; it.size += (it.target - it.size) * 0.15;
+                it.x += it.vx; it.y += it.vy; it.alpha -= 0.008;
+                if (it.alpha <= 0) { items.splice(i, 1); continue; }
+                ctx.save(); ctx.globalAlpha = it.alpha; ctx.translate(it.x, it.y); ctx.rotate(it.rot);
+                ctx.font = `${Math.floor(it.size)}px sans-serif`; ctx.fillText(it.emoji, 0, 0); ctx.restore();
+            }
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
