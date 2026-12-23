@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Vehicles</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+        body, html {
+            margin: 0; padding: 16px; width: 100%; height: 100%; overflow: hidden;
+            background: #1a1a2e; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.5);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.8); z-index: -1; }
+
+        .grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+            width: 100%; max-width: 600px; height: 88vh;
+        }
+        .tile {
+            border-radius: 32px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 6px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+            transition: transform 0.12s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.12s;
+        }
+        .tile.pop { transform: scale(0.92); filter: brightness(1.25); }
+        .emoji { font-size: 76px; line-height: 1; }
+        .name { font-size: 20px; font-weight: 800; color: rgba(255,255,255,0.95); text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+
+    <div class="grid">
+        <div class="tile" data-type="car" style="background:#FF595E;"><span class="emoji">🚗</span><span class="name">Car</span></div>
+        <div class="tile" data-type="fire" style="background:#FF924C;"><span class="emoji">🚒</span><span class="name">Fire Truck</span></div>
+        <div class="tile" data-type="train" style="background:#FFCA3A;"><span class="emoji">🚂</span><span class="name">Train</span></div>
+        <div class="tile" data-type="rocket" style="background:#8AC926;"><span class="emoji">🚀</span><span class="name">Rocket</span></div>
+        <div class="tile" data-type="heli" style="background:#1982C4;"><span class="emoji">🚁</span><span class="name">Helicopter</span></div>
+        <div class="tile" data-type="boat" style="background:#6A4C93;"><span class="emoji">🚢</span><span class="name">Boat</span></div>
+    </div>
+
+    <script>
+        // 3-Second Toddler-Proof Exit
+        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        };
+        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
+        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
+        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.rate = 0.95;
+            msg.pitch = 1.15;
+            window.speechSynthesis.speak(msg);
+        }
+
+        function playVehicleSound(type) {
+            ensureAudio();
+            const now = audioCtx.currentTime;
+
+            if (type === 'car') {
+                const offsets = [0, 0.22];
+                offsets.forEach(offset => {
+                    const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o1.type = 'sawtooth'; o2.type = 'sawtooth';
+                    o1.frequency.value = 340; o2.frequency.value = 425;
+                    g.gain.setValueAtTime(0.18, now + offset);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.16);
+                    o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+                    o1.start(now + offset); o2.start(now + offset);
+                    o1.stop(now + offset + 0.16); o2.stop(now + offset + 0.16);
+                });
+            } else if (type === 'fire') {
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.linearRampToValueAtTime(780, now + 0.35);
+                osc.frequency.linearRampToValueAtTime(520, now + 0.7);
+                g.gain.setValueAtTime(0.28, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.75);
+            } else if (type === 'train') {
+                const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o1.type = 'triangle'; o2.type = 'triangle';
+                o1.frequency.value = 370; o2.frequency.value = 466;
+                g.gain.setValueAtTime(0.25, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+                o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+                o1.start(now); o2.start(now);
+                o1.stop(now + 0.8); o2.stop(now + 0.8);
+            } else if (type === 'rocket') {
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(1100, now + 0.85);
+                g.gain.setValueAtTime(0.3, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.9);
+            } else if (type === 'heli') {
+                for (let i = 0; i < 6; i++) {
+                    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = 110;
+                    const t = now + i * 0.11;
+                    g.gain.setValueAtTime(0.35, t);
+                    g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(t); osc.stop(t + 0.08);
+                }
+            } else if (type === 'boat') {
+                const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.value = 130.81;
+                g.gain.setValueAtTime(0.22, now);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(now); osc.stop(now + 0.95);
+            }
+        }
+
+        document.querySelectorAll('.tile').forEach(tile => {
+            const trigger = e => {
+                if (e.type === 'touchstart') e.preventDefault();
+                tile.classList.remove('pop');
+                void tile.offsetWidth;
+                tile.classList.add('pop');
+                setTimeout(() => tile.classList.remove('pop'), 180);
+
+                const type = tile.dataset.type;
+                const label = tile.querySelector('.name').textContent;
+                playVehicleSound(type);
+                setTimeout(() => speak(label), 550);
+            };
+            tile.addEventListener('touchstart', trigger, {passive: false});
+            tile.addEventListener('mousedown', trigger);
+        });
+    </script>
+</body>
+</html>

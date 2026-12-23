@@ -25,8 +25,8 @@
         #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
 
         #topZone {
-            flex: 1.1; display: flex; align-items: center; justify-content: center;
-            padding-top: 30px;
+            flex: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding-top: 30px; gap: 14px;
         }
         #targetCard {
             width: 190px; height: 190px; border-radius: 40px;
@@ -35,9 +35,12 @@
             font-size: 120px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
             transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
+        #animalLabel {
+            color: #FFCA3A; font-size: 28px; font-weight: 800; letter-spacing: 1px;
+        }
 
         #bottomZone {
-            flex: 1; display: flex; gap: 20px; padding: 20px 20px 40px 20px;
+            flex: 1; display: flex; gap: 20px; padding: 10px 20px 40px 20px;
             align-items: center; justify-content: center;
         }
         .choice {
@@ -75,6 +78,7 @@
 
     <div id="topZone">
         <div id="targetCard">🐶</div>
+        <div id="animalLabel">Dog</div>
     </div>
 
     <div id="bottomZone">
@@ -97,7 +101,16 @@
         ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
         ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // Web Audio Sounds
+        // Offline Speech & Sound Effects
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.rate = 0.92;
+            msg.pitch = 1.15;
+            window.speechSynthesis.speak(msg);
+        }
+
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -116,13 +129,13 @@
         }
         function playWinSound() {
             ensureAudio();
-            const notes = [523.25, 659.25, 783.99, 1046.50]; // Happy C-E-G-C arpeggio
+            const notes = [523.25, 659.25, 783.99, 1046.50];
             notes.forEach((freq, idx) => {
                 const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
                 osc.type = 'triangle';
                 osc.frequency.value = freq;
                 const t = audioCtx.currentTime + idx * 0.08;
-                gain.gain.setValueAtTime(0.3, t);
+                gain.gain.setValueAtTime(0.25, t);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
                 osc.connect(gain); gain.connect(audioCtx.destination);
                 osc.start(t); osc.stop(t + 0.5);
@@ -142,11 +155,8 @@
                 const speed = 4 + Math.random() * 9;
                 particles.push({
                     x: w / 2, y: h * 0.45,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 3,
-                    r: 8 + Math.random() * 8,
-                    color: sparkColors[i % sparkColors.length],
-                    alpha: 1
+                    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 3,
+                    r: 8 + Math.random() * 8, color: sparkColors[i % sparkColors.length], alpha: 1
                 });
             }
         }
@@ -163,59 +173,76 @@
         }
         loop();
 
-        // Game State
-        const animals = ['🐶','🐱','🐷','🐸','🦁','🐵','🦆','🐝','🦋','🐢','🐠','🐰','🐻','🐼','🐨','🦊','🐮','🐔'];
+        // Animal List with Spoken Names
+        const animals = [
+            { emoji: '🐶', name: 'Dog' }, { emoji: '🐱', name: 'Cat' },
+            { emoji: '🐷', name: 'Pig' }, { emoji: '🐸', name: 'Frog' },
+            { emoji: '🦁', name: 'Lion' }, { emoji: '🐵', name: 'Monkey' },
+            { emoji: '🦆', name: 'Duck' }, { emoji: '🐝', name: 'Bee' },
+            { emoji: '🦋', name: 'Butterfly' }, { emoji: '🐢', name: 'Turtle' },
+            { emoji: '🐠', name: 'Fish' }, { emoji: '🐰', name: 'Bunny' },
+            { emoji: '🐻', name: 'Bear' }, { emoji: '🐼', name: 'Panda' },
+            { emoji: '🐨', name: 'Koala' }, { emoji: '🦊', name: 'Fox' },
+            { emoji: '🐮', name: 'Cow' }, { emoji: '🐔', name: 'Chicken' }
+        ];
+
         const targetCard = document.getElementById('targetCard');
+        const animalLabel = document.getElementById('animalLabel');
         const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
-        let currentTarget = '', locked = false;
+        let currentTarget = null, locked = false, hasInteracted = false;
 
         function nextRound() {
             locked = false;
             document.body.classList.remove('wrong-flash', 'right-flash');
             buttons.forEach(b => b.classList.remove('wrong', 'correct'));
 
-            // Pick target and a different decoy
             const pool = [...animals];
             const tIdx = Math.floor(Math.random() * pool.length);
             currentTarget = pool.splice(tIdx, 1)[0];
             const decoy = pool[Math.floor(Math.random() * pool.length)];
 
-            targetCard.textContent = currentTarget;
+            targetCard.textContent = currentTarget.emoji;
+            animalLabel.textContent = currentTarget.name;
             targetCard.style.transform = 'scale(0.8)';
             requestAnimationFrame(() => targetCard.style.transform = 'scale(1)');
 
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
-            buttons.forEach((btn, i) => btn.textContent = options[i]);
-        }
+            buttons.forEach((btn, i) => {
+                btn.textContent = options[i].emoji;
+                btn.dataset.name = options[i].name;
+            });
 
-        function handlePick(idx) {
-            if (locked) return;
-            const btn = buttons[idx];
-            if (btn.textContent === currentTarget) {
-                locked = true;
-                playWinSound();
-                burstConfetti();
-                document.body.classList.remove('wrong-flash');
-                document.body.classList.add('right-flash');
-                btn.classList.add('correct');
-                targetCard.style.transform = 'scale(1.15)';
-                setTimeout(nextRound, 1200);
-            } else {
-                playWrongSound();
-                document.body.classList.add('wrong-flash');
-                btn.classList.remove('wrong');
-                void btn.offsetWidth; // Restart shake animation
-                btn.classList.add('wrong');
-                setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
-            }
-        }
-
-        buttons.forEach((btn, idx) => {
-            btn.addEventListener('touchstart', e => { e.preventDefault(); handlePick(idx); }, {passive: false});
-            btn.addEventListener('mousedown', () => handlePick(idx));
-        });
-
-        nextRound();
-    </script>
-</body>
-</html>
+if (hasInteracted) speak(Find the ${currentTarget.name});
+}
+// Tapping the top target card repeats the animal's name
+targetCard.addEventListener('touchstart', e => { e.preventDefault(); hasInteracted = true; speak(currentTarget.name); }, {passive: false});
+targetCard.addEventListener('mousedown', () => { hasInteracted = true; speak(currentTarget.name); });
+function handlePick(idx) {
+if (locked) return;
+hasInteracted = true;
+const btn = buttons[idx];
+if (btn.textContent === currentTarget.emoji) {
+locked = true;
+playWinSound();
+speak(Yay! ${currentTarget.name}!);
+burstConfetti();
+document.body.classList.remove('wrong-flash');
+document.body.classList.add('right-flash');
+btn.classList.add('correct');
+targetCard.style.transform = 'scale(1.15)';
+setTimeout(nextRound, 1450);
+} else {
+playWrongSound();
+speak(That's a ${btn.dataset.name});
+document.body.classList.add('wrong-flash');
+btn.classList.remove('wrong');
+void btn.offsetWidth;
+btn.classList.add('wrong');
+setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
+}
+}
+buttons.forEach((btn, idx) => {
+btn.addEventListener('touchstart', e => { e.preventDefault(); handlePick(idx); }, {passive: false});
+btn.addEventListener('mousedown', () => handlePick(idx));
+});
+nextRound();
