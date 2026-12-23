@@ -1,26 +1,53 @@
 {
-  "$schema": "https://opencode.ai/config.json",
+  "$schema": "https://opencode.ai",
   "model": "google/gemini-3.5-flash-lite",
-  "instructions": [
-    "Never push changes to GitHub automatically; always ask for confirmation before pushing to remote repositories."
-  ],
+  "lsp": false,
+  "agents": {
+    "build": {
+      "model": "google/gemini-3.5-flash-lite",
+      "steps": 6
+    },
+    "plan": {
+      "model": "google/gemini-3.1-flash-lite",
+      "steps": 4
+    }
+  },
+  "providers": {
+    "google": {
+      "models": {
+        "gemini-3.5-flash-lite": {
+          "limit": {
+            "context": 60000,
+            "output": 8192
+          }
+        },
+        "gemini-3.1-flash-lite": {
+          "limit": {
+            "context": 60000,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
   "tool_output": {
-    "max_lines": 500,
-    "max_bytes": 16384
+    "max_lines": 200,
+    "max_bytes": 8192
   },
   "compaction": {
     "auto": true,
     "keep": {
-      "tokens": 8000
+      "tokens": 3000
     },
-    "buffer": "85%"
+    "buffer": "20%"
   },
   "watcher": {
     "ignore": [
       "node_modules/**",
       "dist/**",
       "build/**",
-      ".git/**"
+      ".git/**",
+      "package-lock.json"
     ]
   }
 }
