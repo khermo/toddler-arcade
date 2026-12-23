@@ -118,7 +118,7 @@
             osc.stop(now + 0.8);
         }
 
-        function triggerLamp(lamp, touchX, touchY) {
+        function triggerLamp(lamp) {
             lamp.on = !lamp.on;
             if (lamp.on) {
                 lamp.glowIntensity = 1;
@@ -140,25 +140,20 @@
                 }
             } else {
                 lamp.glowIntensity = 0;
-                playChime(lamp.note * 0.75); // lower pitch when turning off
+                playChime(lamp.note * 0.75);
             }
         }
 
         function handleTouch(clientX, clientY) {
             for (let lamp of lamps) {
-                // Check if switch at bottom is tapped
+                // Only check if the wall switch at the bottom is tapped
+                const swW = lamp.radius * 1.2;
+                const swH = lamp.radius * 2.2;
                 const dxSwitch = clientX - lamp.x;
                 const dySwitch = clientY - lamp.switchY;
-                const switchRadius = lamp.radius * 0.9;
 
-                // Check if bulb at top is tapped
-                const dxBulb = clientX - lamp.x;
-                const dyBulb = clientY - lamp.lampY;
-                const bulbRadius = lamp.radius;
-
-                if ((dxSwitch * dxSwitch + dySwitch * dySwitch < switchRadius * switchRadius * 1.5) ||
-                    (dxBulb * dxBulb + dyBulb * dyBulb < bulbRadius * bulbRadius * 1.5)) {
-                    triggerLamp(lamp, clientX, clientY);
+                if (Math.abs(dxSwitch) < swW && Math.abs(dySwitch) < swH) {
+                    triggerLamp(lamp);
                     break;
                 }
             }
@@ -181,12 +176,11 @@
         resize();
 
         function loop() {
-            // Calculate ambient background glow based on active lamps
             let activeCount = lamps.filter(l => l.on).length;
             ctx.fillStyle = activeCount > 0 ? '#1f2937' : '#111827';
             ctx.fillRect(0, 0, w, h);
 
-            // Draw connections (wires/cords from ceiling to lamps)
+            // Draw cords from ceiling to lamps
             ctx.lineWidth = 3;
             ctx.strokeStyle = '#4b5563';
             for (let lamp of lamps) {
@@ -196,16 +190,15 @@
                 ctx.stroke();
             }
 
-            // Draw Lamps & Switches
+            // Draw Lamps & Wall Switches
             for (let lamp of lamps) {
                 if (lamp.glowIntensity > 0) {
                     lamp.glowIntensity *= 0.96;
                 }
 
-                // 1. Draw Lamp Bulb at Top
+                // 1. Draw Lamp Bulb at Top (Display only)
                 ctx.save();
                 if (lamp.on) {
-                    // Glow aura
                     const gradient = ctx.createRadialGradient(lamp.x, lamp.lampY, 5, lamp.x, lamp.lampY, lamp.radius * 2.5);
                     gradient.addColorStop(0, lamp.color);
                     gradient.addColorStop(1, 'transparent');
@@ -215,7 +208,6 @@
                     ctx.fill();
                 }
 
-                // Bulb shape
                 ctx.fillStyle = lamp.on ? lamp.color : '#374151';
                 ctx.beginPath();
                 ctx.arc(lamp.x, lamp.lampY, lamp.radius, 0, Math.PI * 2);
@@ -224,7 +216,6 @@
                 ctx.strokeStyle = lamp.on ? '#FFFFFF' : '#4b5563';
                 ctx.stroke();
 
-                // Bulb highlight
                 if (lamp.on) {
                     ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
                     ctx.beginPath();
@@ -233,36 +224,43 @@
                 }
                 ctx.restore();
 
-                // 2. Draw Switch at Bottom
+                // 2. Draw Standard US Wall Switch at Bottom
                 ctx.save();
                 ctx.translate(lamp.x, lamp.switchY);
 
-                // Switch plate backing
-                ctx.fillStyle = '#1f2937';
-                ctx.strokeStyle = lamp.color;
+                const swW = lamp.radius * 1.1;
+                const swH = lamp.radius * 2.0;
+
+                // Color-accented wall plate border or backing glow
+                ctx.fillStyle = '#f3f4f6'; // Standard white US wall plate
+                ctx.strokeStyle = lamp.color; // Color matched border for toddler
                 ctx.lineWidth = 4;
-                const swW = lamp.radius * 1.4;
-                const swH = lamp.radius * 1.8;
                 ctx.beginPath();
-                ctx.roundRect(-swW/2, -swH/2, swW, swH, 16);
+                ctx.roundRect(-swW/2, -swH/2, swW, swH, 12);
                 ctx.fill();
                 ctx.stroke();
 
-                // Switch toggle button (slides up when ON, down when OFF)
-                ctx.fillStyle = lamp.on ? lamp.color : '#4b5563';
+                // Screw heads at top and bottom of plate
+                ctx.fillStyle = '#9ca3af';
                 ctx.beginPath();
-                const btnW = swW * 0.7;
-                const btnH = swH * 0.45;
-                const btnY = lamp.on ? -btnH * 0.8 : btnH * 0.1;
-                ctx.roundRect(-btnW/2, btnY, btnW, btnH, 10);
+                ctx.arc(0, -swH/2 + 12, 3, 0, Math.PI * 2);
+                ctx.arc(0, swH/2 - 12, 3, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Label on switch
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(lamp.on ? 'ON' : 'OFF', 0, btnY + btnH/2);
+                // Toggle Switch Lever (US Style)
+                // When ON, toggle is pushed UP. When OFF, toggle is pushed DOWN.
+                ctx.fillStyle = lamp.on ? '#d1d5db' : '#9ca3af';
+                ctx.strokeStyle = '#4b5563';
+                ctx.lineWidth = 2;
+                
+                const toggleW = swW * 0.35;
+                const toggleH = swH * 0.4;
+                const toggleY = lamp.on ? -toggleH * 0.7 : toggleH * 0.1;
+
+                ctx.beginPath();
+                ctx.roundRect(-toggleW/2, toggleY, toggleW, toggleH, 6);
+                ctx.fill();
+                ctx.stroke();
 
                 ctx.restore();
             }
