@@ -1,18 +1,83 @@
 {
   "$schema": "https://opencode.ai",
-  "model": "google/gemini-3.5-flash-lite",
+  "model": "nvidia/z-ai/glm-5.3-flash#low",
   "lsp": false,
   "agents": {
     "build": {
-      "model": "google/gemini-3.5-flash-lite",
-      "steps": 6
+      "model": "nvidia/z-ai/glm-5.3-flash#low"
     },
     "plan": {
-      "model": "google/gemini-3.1-flash-lite",
+      "model": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b#high",
       "steps": 4
     }
   },
   "providers": {
+    "nvidia": {
+      "models": {
+        "z-ai/glm-5.3-flash": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high"]
+            }
+          },
+          "variants": [
+            {
+              "id": "low",
+              "body": {
+                "reasoning_effort": "low"
+              }
+            },
+            {
+              "id": "high",
+              "body": {
+                "reasoning_effort": "high"
+              }
+            }
+          ],
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "nvidia/nemotron-3.5-super-vl-120b-a12b": {
+          "capabilities": {
+            "reasoning": {
+              "supported": true,
+              "toggle": true,
+              "effort": ["low", "high"]
+            }
+          },
+          "variants": [
+            {
+              "id": "low",
+              "body": {
+                "reasoning_effort": "low"
+              }
+            },
+            {
+              "id": "high",
+              "body": {
+                "reasoning_effort": "high"
+              }
+            }
+          ],
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b": {
+          "limit": {
+            "context": 128000,
+            "output": 16384
+          }
+        },
+        "minimaxai/minimax-m3.1-flash": {},
+        "moonshotai/kimi-k3.1-pro": {}
+      }
+    },
     "google": {
       "models": {
         "gemini-3.5-flash-lite": {

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dino Eggs</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, #8ED6FF 0%, #CFF0FF 60%, #7ED44F 60%, #5CB838 100%); }
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
+
+        /* Dino */
+        #dino { position: fixed; bottom: 2%; left: 50%; transform: translateX(-50%); width: min(46vmin, 300px); z-index: 5; }
+        #dino svg { display: block; width: 100%; height: auto; overflow: visible; }
+        #tail, #head, #legs { transform-box: fill-box; }
+        #tail { transform-origin: 90% 80%; animation: wag 2.2s ease-in-out infinite; }
+        #head { transform-origin: 50% 95%; animation: bob 3s ease-in-out infinite; }
+        @keyframes wag { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(7deg); } }
+        @keyframes bob { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(-3deg); } }
+
+        #dino.dance #tail { animation: wagFast 0.35s ease-in-out infinite; }
+        #dino.dance #head { animation: bobFast 0.5s ease-in-out infinite; }
+        #dino.dance #legs { animation: hop 0.3s ease-in-out infinite; }
+        @keyframes wagFast { 0%,100% { transform: rotate(-14deg); } 50% { transform: rotate(16deg); } }
+        @keyframes bobFast { 0%,100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+        @keyframes hop { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+        /* Nest + eggs */
+        #nest { position: fixed; bottom: 1%; left: 50%; transform: translateX(-50%); width: min(90vmin, 560px); height: min(22vmin, 130px); z-index: 4; }
+        .slot { position: absolute; bottom: 0; width: min(17vmin, 110px); height: min(21vmin, 135px); display: flex; align-items: flex-end; justify-content: center; }
+        .egg {
+            width: 82%; height: 92%; position: relative;
+            border: 4px solid #2E7D32; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%;
+            box-shadow: inset -6px -8px 0 rgba(0,0,0,0.08);
+            animation: idleWiggle 4s ease-in-out infinite;
+        }
+        .egg::before { /* shiny spot */
+            content: ''; position: absolute; top: 16%; left: 20%;
+            width: 20%; height: 14%; background: rgba(255,255,255,0.75); border-radius: 50%;
+            transform: rotate(-20deg);
+        }
+        .egg.wiggle { animation: wiggle 0.4s ease-in-out 2; }
+        @keyframes idleWiggle { 0%,92%,100% { transform: rotate(0); } 95% { transform: rotate(-5deg); } 98% { transform: rotate(5deg); } }
+        @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+        .egg.crack { animation: crackShake 0.25s ease-in-out 1; }
+        @keyframes crackShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-4px) rotate(-4deg); } 70% { transform: translateX(4px) rotate(4deg); } }
+        .egg .crackline {
+            position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+            font-size: min(9vmin, 58px); font-weight: 900; color: #2E7D32;
+        }
+        .egg.crack .crackline { display: flex; }
+        .egg.pop { animation: popAway 0.3s ease-in forwards; }
+        @keyframes popAway { to { transform: scale(0); opacity: 0; } }
+
+        /* Surprise that floats up */
+        .surprise {
+            position: fixed; z-index: 20; pointer-events: none;
+            font-size: min(13vmin, 84px); line-height: 1;
+            animation: floatUp 1.6s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.4); opacity: 0; }
+            15% { transform: translateY(-10px) scale(1.15); opacity: 1; }
+            100% { transform: translateY(-46vh) scale(1); opacity: 0; }
+        }
+        .confetti { position: fixed; z-index: 19; pointer-events: none; border-radius: 50%; }
+
+        /* Progress dots */
+        #dots { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 30; }
+        #dots span { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.5); border: 3px solid #2E7D32; }
+        #dots span.on { background: #FFB300; }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <div id="dots"><span></span><span></span><span></span><span></span><span></span></div>
+
+    <div id="dino">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+            <g stroke="#2E7D32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+                <g id="tail">
+                    <path d="M 58 132 C 36 142, 18 128, 20 100 C 28 122, 44 128, 60 118 Z" fill="#6BCB3F"/>
+                </g>
+                <g id="legs">
+                    <ellipse cx="82" cy="163" rx="11" ry="15" fill="#6BCB3F"/>
+                    <ellipse cx="116" cy="163" rx="11" ry="15" fill="#6BCB3F"/>
+                    <ellipse cx="80" cy="174" rx="14" ry="8" fill="#57B02E"/>
+                    <ellipse cx="118" cy="174" rx="14" ry="8" fill="#57B02E"/>
+                    <path d="M 73 170 L 71 177" fill="none" stroke-width="3"/>
+                    <path d="M 79 173 L 78 180" fill="none" stroke-width="3"/>
+                    <path d="M 112 173 L 111 180" fill="none" stroke-width="3"/>
+                    <path d="M 118 170 L 120 177" fill="none" stroke-width="3"/>
+                </g>
+                <g id="body">
+                    <path d="M 66 100 Q 62 80 76 84 Q 72 94 76 102 Z" fill="#FFB300"/>
+                    <path d="M 90 92 Q 88 72 102 76 Q 98 86 100 94 Z" fill="#FFB300"/>
+                    <path d="M 114 90 Q 114 70 128 76 Q 122 86 122 94 Z" fill="#FFB300"/>
+                    <ellipse cx="100" cy="125" rx="45" ry="38" fill="#6BCB3F"/>
+                    <ellipse cx="95" cy="132" rx="26" ry="22" fill="#D6F5C0"/>
+                    <ellipse cx="88" cy="118" rx="7" ry="12" fill="#57B02E" transform="rotate(20 88 118)"/>
+                </g>
+                <g id="head">
+                    <path d="M 126 40 Q 126 24 138 28 Q 133 36 134 44 Z" fill="#FFB300"/>
+                    <ellipse cx="164" cy="76" rx="13" ry="9" fill="#6BCB3F"/>
+                    <circle cx="138" cy="66" r="30" fill="#6BCB3F"/>
+                    <circle cx="167" cy="73" r="2" fill="#2E7D32" stroke="none"/>
+                    <path d="M 152 84 Q 160 90 168 84" fill="none" stroke-width="3"/>
+                    <circle cx="154" cy="88" r="5" fill="#FF9EB5" stroke="none" opacity="0.7"/>
+                    <circle cx="126" cy="59" r="8" fill="#FFFFFF"/>
+                    <circle cx="129" cy="61" r="4" fill="#2E4034" stroke="none"/>
+                    <circle cx="147" cy="57" r="11" fill="#FFFFFF"/>
+                    <circle cx="150" cy="60" r="5" fill="#2E4034" stroke="none"/>
+                    <circle cx="147.5" cy="55.5" r="1.8" fill="#FFFFFF" stroke="none"/>
+                </g>
+            </g>
+        </svg>
+    </div>
+
+    <div id="nest"></div>
+
+    <script>
+        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        };
+        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
+        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
+        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        // --- Audio (same unlock pattern as the other games) ---
+        let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function tone(freq, dur, type, vol, delay) {
+            ensureAudio();
+            const t = audioCtx.currentTime + (delay || 0);
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(vol || 0.3, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + dur);
+        }
+        const crackSound = () => { tone(180, 0.08, 'square', 0.25); tone(120, 0.1, 'square', 0.2, 0.05); };
+        const popSound = () => { tone(400, 0.12, 'sine', 0.35); tone(900, 0.1, 'sine', 0.25, 0.06); };
+        const chirpSound = () => { tone(700, 0.1, 'sine', 0.3); tone(1100, 0.12, 'sine', 0.3, 0.09); };
+        const fanfare = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.3, i * 0.13)); };
+
+        // --- Eggs ---
+        const nest = document.getElementById('nest');
+        const dinoEl = document.getElementById('dino');
+        const dots = document.querySelectorAll('#dots span');
+        const eggColors = ['#FFD6E0', '#FFF3B0', '#CDEBFF', '#E4D0FF', '#CFF5C0', '#FFE0B8'];
+        const surprises = ['🦕', '🐣', '⭐', '🎈', '🦋', '🌈', '❤️', '🐤'];
+        const confettiColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#AF52DE', '#FF9EB5'];
+        let popped = 0;
+
+        // Slot positions spread across the nest, in front of the dino
+        const slots = [{ left: '6%' }, { left: '40%' }, { left: '74%' }];
+
+        function addEgg(slotIdx) {
+            const egg = document.createElement('div');
+            egg.className = 'egg';
+            egg.style.background = eggColors[Math.floor(Math.random() * eggColors.length)];
+            const line = document.createElement('div');
+            line.className = 'crackline';
+            line.textContent = '⚡';
+            egg.appendChild(line);
+            slots[slotIdx].parent(egg);
+        }
+
+        // Build slots once
+        slots.forEach((s, i) => {
+            const slot = document.createElement('div');
+            slot.className = 'slot';
+            slot.style.left = s.left;
+            nest.appendChild(slot);
+            slots[i].parent = egg => slot.appendChild(egg);
+            addEgg(i);
+        });
+
+        // Eggs occasionally wiggle to invite tapping
+        setInterval(() => {
+            const eggs = document.querySelectorAll('.egg');
+            if (!eggs.length) return;
+            const egg = eggs[Math.floor(Math.random() * eggs.length)];
+            egg.classList.remove('wiggle'); void egg.offsetWidth; egg.classList.add('wiggle');
+        }, 1800);
+
+        function burstConfetti(x, y, n) {
+            for (let j = 0; j < n; j++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                const size = 8 + Math.random() * 10;
+                c.style.width = c.style.height = size + 'px';
+                c.style.left = x + 'px'; c.style.top = y + 'px';
+                c.style.background = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                document.body.appendChild(c);
+                const a = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 90;
+                c.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${Math.cos(a) * dist}px, ${Math.sin(a) * dist - 50}px) scale(0.4)`, opacity: 0 }
+                ], { duration: 700 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => c.remove();
+            }
+        }
+
+        function showSurprise(x, y) {
+            const s = document.createElement('div');
+            s.className = 'surprise';
+            s.textContent = surprises[Math.floor(Math.random() * surprises.length)];
+            s.style.left = (x - 30) + 'px'; s.style.top = (y - 30) + 'px';
+            document.body.appendChild(s);
+            setTimeout(() => s.remove(), 1700);
+        }
+
+        function updateDots() {
+            const stage = popped % 5;
+            dots.forEach((d, i) => d.classList.toggle('on', i < stage));
+        }
+
+        function dance() {
+            dinoEl.classList.add('dance');
+            fanfare();
+            const r = dinoEl.getBoundingClientRect();
+            burstConfetti(r.left + r.width / 2, r.top + r.height / 3, 24);
+            setTimeout(() => dinoEl.classList.remove('dance'), 2400);
+        }
+
+        function tapEgg(egg) {
+            if (egg.classList.contains('crack') || egg.classList.contains('pop')) return;
+            crackSound();
+            egg.classList.add('crack');
+            const slotEl = egg.parentElement; // capture before the egg is removed
+            setTimeout(() => {
+                const r = egg.getBoundingClientRect();
+                const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                popSound(); chirpSound();
+                egg.classList.remove('crack');
+                egg.classList.add('pop');
+                burstConfetti(x, y, 12);
+                showSurprise(x, y);
+                setTimeout(() => egg.remove(), 320);
+                popped++;
+                updateDots();
+                if (popped % 5 === 0) setTimeout(dance, 350);
+                // Respawn a fresh egg in the same slot a moment later
+                const idx = slotEl ? Array.prototype.indexOf.call(nest.querySelectorAll('.slot'), slotEl) : -1;
+                setTimeout(() => addEgg(idx >= 0 ? idx : 0), 1400);
+            }, 280);
+        }
+
+        function tapDino() {
+            ensureAudio(); chirpSound();
+            dinoEl.classList.remove('dance'); void dinoEl.offsetWidth;
+            dinoEl.classList.add('dance');
+            setTimeout(() => dinoEl.classList.remove('dance'), 1200);
+        }
+
+        function checkTap(tx, ty) {
+            const egg = [...document.querySelectorAll('.egg')].find(e => {
+                const r = e.getBoundingClientRect();
+                return tx >= r.left - 15 && tx <= r.right + 15 && ty >= r.top - 15 && ty <= r.bottom + 15;
+            });
+            if (egg) { tapEgg(egg); return; }
+            const dr = dinoEl.getBoundingClientRect();
+            if (tx >= dr.left && tx <= dr.right && ty >= dr.top && ty <= dr.bottom) { tapDino(); return; }
+            // Tapping the sky/grass just makes a happy little burst
+            burstConfetti(tx, ty, 5);
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) checkTap(t.clientX, t.clientY);
+        }, {passive: false});
+        window.addEventListener('mousedown', e => { if (e.target !== exitBtn) checkTap(e.clientX, e.clientY); });
+    </script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 A collection of delightful, simple, and safe browser games designed specifically for toddlers. 
 
 ## Features
-- **Interactive & Fun:** Touch-friendly games featuring bubbles, popping, piano keys, color matching, lights, vehicles, and festive themes.
+- **Interactive & Fun:** Touch-friendly games featuring bubbles, popping, piano keys, color matching, lights, vehicles, festive themes, and dinosaur friends.
 - **Child-Friendly:** Bright colors, engaging sounds, and zero frustrating ads or complex menus.
 - **PWA Ready:** Works offline and can be installed on tablets and phones for on-the-go play.
 
@@ -14,6 +14,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Vehicles:** Fun animations and sounds of cars, trucks, and more.
 - **Match:** Simple matching games for toddlers.
 - **Christmas & Toddler Games:** Special themed interactive fun.
+- **Dino Eggs:** Tap wiggling eggs to pop out happy surprises — every 5 pops, the dino does a celebratory dance!
 
 ## License
 MIT

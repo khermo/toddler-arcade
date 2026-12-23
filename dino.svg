@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <!-- dino.svg — cute toddler-friendly green dinosaur, transparent background -->
+  <g stroke="#2E7D32" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+
+    <!-- TAIL (behind body) -->
+    <g id="tail">
+      <path d="M 58 132 C 36 142, 18 128, 20 100 C 28 122, 44 128, 60 118 Z" fill="#6BCB3F"/>
+    </g>
+
+    <!-- LEGS (behind body, feet poke out below) -->
+    <g id="legs">
+      <ellipse cx="82" cy="163" rx="11" ry="15" fill="#6BCB3F"/>
+      <ellipse cx="116" cy="163" rx="11" ry="15" fill="#6BCB3F"/>
+      <ellipse cx="80" cy="174" rx="14" ry="8" fill="#57B02E"/>
+      <ellipse cx="118" cy="174" rx="14" ry="8" fill="#57B02E"/>
+      <path d="M 73 170 L 71 177" fill="none" stroke-width="3"/>
+      <path d="M 79 173 L 78 180" fill="none" stroke-width="3"/>
+      <path d="M 112 173 L 111 180" fill="none" stroke-width="3"/>
+      <path d="M 118 170 L 120 177" fill="none" stroke-width="3"/>
+    </g>
+
+    <!-- BODY -->
+    <g id="body">
+      <!-- back spikes -->
+      <path d="M 66 100 Q 62 80 76 84 Q 72 94 76 102 Z" fill="#FFB300"/>
+      <path d="M 90 92 Q 88 72 102 76 Q 98 86 100 94 Z" fill="#FFB300"/>
+      <path d="M 114 90 Q 114 70 128 76 Q 122 86 122 94 Z" fill="#FFB300"/>
+      <!-- torso -->
+      <ellipse cx="100" cy="125" rx="45" ry="38" fill="#6BCB3F"/>
+      <!-- belly patch -->
+      <ellipse cx="95" cy="132" rx="26" ry="22" fill="#D6F5C0"/>
+      <!-- little arm -->
+      <ellipse cx="88" cy="118" rx="7" ry="12" fill="#57B02E" transform="rotate(20 88 118)"/>
+    </g>
+
+    <!-- HEAD -->
+    <g id="head">
+      <!-- head spike -->
+      <path d="M 126 40 Q 126 24 138 28 Q 133 36 134 44 Z" fill="#FFB300"/>
+      <!-- snout -->
+      <ellipse cx="164" cy="76" rx="13" ry="9" fill="#6BCB3F"/>
+      <!-- head -->
+      <circle cx="138" cy="66" r="30" fill="#6BCB3F"/>
+      <!-- nostril -->
+      <circle cx="167" cy="73" r="2" fill="#2E7D32" stroke="none"/>
+      <!-- smile -->
+      <path d="M 152 84 Q 160 90 168 84" fill="none" stroke-width="3"/>
+      <!-- cheek -->
+      <circle cx="154" cy="88" r="5" fill="#FF9EB5" stroke="none" opacity="0.7"/>
+      <!-- big expressive eyes -->
+      <circle cx="126" cy="59" r="8" fill="#FFFFFF"/>
+      <circle cx="129" cy="61" r="4" fill="#2E4034" stroke="none"/>
+      <circle cx="147" cy="57" r="11" fill="#FFFFFF"/>
+      <circle cx="150" cy="60" r="5" fill="#2E4034" stroke="none"/>
+      <circle cx="147.5" cy="55.5" r="1.8" fill="#FFFFFF" stroke="none"/>
+    </g>
+  </g>
+</svg>

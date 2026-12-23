@@ -1,9 +1,10 @@
-const CACHE_NAME = 'toddler-arcade-v11';
+const CACHE_NAME = 'toddler-arcade-v12';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
+  './dino.svg',
   './games/touch-pop.html',
   './games/bubbles.html',
   './games/piano.html',
@@ -11,7 +12,8 @@ const ASSETS = [
   './games/vehicles.html',
   './games/colors.html',
   './games/christmas.html',
-  './games/lights.html'
+  './games/lights.html',
+  './games/eggs.html'
 ];
 
 self.addEventListener('install', (event) => {
