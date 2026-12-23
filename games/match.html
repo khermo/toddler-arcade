@@ -111,20 +111,7 @@
         ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
         ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // iOS & Chrome Safe Speech Synthesis
-        let activeUtterance = null;
-        function speak(text) {
-            if (!('speechSynthesis' in window)) return;
-            if (window.speechSynthesis.speaking) {
-                window.speechSynthesis.cancel();
-            }
-            activeUtterance = new SpeechSynthesisUtterance(text);
-            activeUtterance.lang = 'en-US';
-            activeUtterance.rate = 0.92;
-            activeUtterance.pitch = 1.15;
-            window.speechSynthesis.speak(activeUtterance);
-        }
-
+        // Web Audio Sound Effects
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -218,7 +205,7 @@
         }
         loop();
 
-        // Animal List with Spoken Names
+        // Animal List
         const animals = [
             { emoji: '🐶', name: 'Dog' }, { emoji: '🐱', name: 'Cat' },
             { emoji: '🐷', name: 'Pig' }, { emoji: '🐸', name: 'Frog' },
@@ -236,7 +223,6 @@
         const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
         let currentTarget = null;
         let locked = false;
-        let hasInteracted = false;
 
         function nextRound() {
             locked = false;
@@ -258,42 +244,23 @@
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
             buttons.forEach((btn, i) => {
                 btn.textContent = options[i].emoji;
-                btn.dataset.name = options[i].name;
             });
-
-            if (hasInteracted) {
-                speak('Find the ' + currentTarget.name);
-            }
         }
-
-        targetCard.addEventListener('touchstart', e => {
-            e.preventDefault();
-            hasInteracted = true;
-            speak(currentTarget.name);
-        }, { passive: false });
-
-        targetCard.addEventListener('mousedown', () => {
-            hasInteracted = true;
-            speak(currentTarget.name);
-        });
 
         function handlePick(idx) {
             if (locked) return;
-            hasInteracted = true;
             const btn = buttons[idx];
             if (btn.textContent === currentTarget.emoji) {
                 locked = true;
                 playWinSound();
-                speak('Yay! ' + currentTarget.name + '!');
                 burstConfetti();
                 document.body.classList.remove('wrong-flash');
                 document.body.classList.add('right-flash');
                 btn.classList.add('correct');
                 targetCard.style.transform = 'scale(1.15)';
-                setTimeout(nextRound, 1450);
+                setTimeout(nextRound, 1200);
             } else {
                 playWrongSound();
-                speak('That is a ' + btn.dataset.name);
                 document.body.classList.add('wrong-flash');
                 btn.classList.remove('wrong');
                 void btn.offsetWidth;

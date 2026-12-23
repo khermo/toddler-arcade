@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toddler-arcade-v5';
+const CACHE_NAME = 'toddler-arcade-v6';
 const ASSETS = [
   './',
   './index.html',
