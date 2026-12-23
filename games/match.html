@@ -48,7 +48,12 @@
             background: #16213e; border: 5px solid #0f3460;
             display: flex; align-items: center; justify-content: center;
             font-size: 105px; box-shadow: 0 10px 24px rgba(0,0,0,0.35);
-            transition: transform 0.15s, background-color 0.25s, border-color 0.25s;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease, background-color 0.25s, border-color 0.25s;
+        }
+        .choice.hidden {
+            opacity: 0;
+            transform: scale(0.75);
+            pointer-events: none;
         }
         .choice:active { transform: scale(0.94); }
         .choice.wrong {
@@ -205,7 +210,7 @@
         }
         loop();
 
-        // Animal List
+        // 36 Distinct iOS Animal Emojis
         const animals = [
             { emoji: '🐶', name: 'Dog' }, { emoji: '🐱', name: 'Cat' },
             { emoji: '🐷', name: 'Pig' }, { emoji: '🐸', name: 'Frog' },
@@ -215,24 +220,53 @@
             { emoji: '🐠', name: 'Fish' }, { emoji: '🐰', name: 'Bunny' },
             { emoji: '🐻', name: 'Bear' }, { emoji: '🐼', name: 'Panda' },
             { emoji: '🐨', name: 'Koala' }, { emoji: '🦊', name: 'Fox' },
-            { emoji: '🐮', name: 'Cow' }, { emoji: '🐔', name: 'Chicken' }
+            { emoji: '🐮', name: 'Cow' }, { emoji: '🐔', name: 'Chicken' },
+            { emoji: '🐘', name: 'Elephant' }, { emoji: '🦒', name: 'Giraffe' },
+            { emoji: '🦓', name: 'Zebra' }, { emoji: '🦛', name: 'Hippo' },
+            { emoji: '🦏', name: 'Rhino' }, { emoji: '🦍', name: 'Gorilla' },
+            { emoji: '🐯', name: 'Tiger' }, { emoji: '🐴', name: 'Horse' },
+            { emoji: '🐑', name: 'Sheep' }, { emoji: '🐳', name: 'Whale' },
+            { emoji: '🐬', name: 'Dolphin' }, { emoji: '🐙', name: 'Octopus' },
+            { emoji: '🦈', name: 'Shark' }, { emoji: '🦀', name: 'Crab' },
+            { emoji: '🐧', name: 'Penguin' }, { emoji: '🦉', name: 'Owl' },
+            { emoji: '🐊', name: 'Crocodile' }, { emoji: '🦩', name: 'Flamingo' }
         ];
+
+        // Fisher-Yates Shuffle Deck so no animal repeats until all 36 are shown
+        let deck = [];
+        function drawNextAnimal() {
+            if (deck.length === 0) {
+                deck = animals.slice();
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = deck[i];
+                    deck[i] = deck[j];
+                    deck[j] = temp;
+                }
+            }
+            return deck.pop();
+        }
 
         const targetCard = document.getElementById('targetCard');
         const animalLabel = document.getElementById('animalLabel');
         const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
         let currentTarget = null;
-        let locked = false;
+        let locked = true;
+        let revealTimer = null;
 
         function nextRound() {
-            locked = false;
+            locked = true;
+            clearTimeout(revealTimer);
             document.body.classList.remove('wrong-flash', 'right-flash');
-            buttons.forEach(b => b.classList.remove('wrong', 'correct'));
 
-            const pool = animals.slice();
-            const tIdx = Math.floor(Math.random() * pool.length);
-            currentTarget = pool.splice(tIdx, 1)[0];
-            const decoy = pool[Math.floor(Math.random() * pool.length)];
+            buttons.forEach(b => {
+                b.classList.remove('wrong', 'correct');
+                b.classList.add('hidden');
+            });
+
+            currentTarget = drawNextAnimal();
+            const decoyPool = animals.filter(a => a.emoji !== currentTarget.emoji);
+            const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
 
             targetCard.textContent = currentTarget.emoji;
             animalLabel.textContent = currentTarget.name;
@@ -245,6 +279,11 @@
             buttons.forEach((btn, i) => {
                 btn.textContent = options[i].emoji;
             });
+
+            revealTimer = setTimeout(() => {
+                buttons.forEach(b => b.classList.remove('hidden'));
+                locked = false;
+            }, 500);
         }
 
         function handlePick(idx) {

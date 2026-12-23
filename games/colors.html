@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Color Match</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: #1a1a2e; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex; flex-direction: column; justify-content: space-between;
+            transition: background-color 0.35s ease;
+        }
+        body.wrong-flash { background-color: #5c1922; }
+        body.right-flash { background-color: #194d33; }
+
+        #exitBtn {
+            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
+
+        #topZone {
+            flex: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding-top: 30px; gap: 16px;
+        }
+        #targetSwatch {
+            width: 185px; height: 185px; border-radius: 50%;
+            border: 8px solid rgba(255,255,255,0.85);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.45);
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.25s;
+        }
+        #colorLabel {
+            color: #ffffff; font-size: 32px; font-weight: 800; letter-spacing: 1px;
+        }
+
+        #bottomZone {
+            flex: 1; display: flex; gap: 28px; padding: 10px 24px 45px 24px;
+            align-items: center; justify-content: center;
+        }
+        .choice {
+            width: 155px; height: 155px; border-radius: 50%;
+            border: 7px solid rgba(255,255,255,0.8);
+            box-shadow: 0 10px 26px rgba(0,0,0,0.4);
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease;
+        }
+        .choice.hidden {
+            opacity: 0;
+            transform: scale(0.7);
+            pointer-events: none;
+        }
+        .choice:active { transform: scale(0.92); }
+        .choice.wrong {
+            animation: shake 0.35s;
+            border-color: #FF595E;
+        }
+        .choice.correct {
+            transform: scale(1.12);
+            border-color: #ffffff;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            50% { transform: translateX(10px); }
+            75% { transform: translateX(-6px); }
+        }
+
+        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+    </style>
+</head>
+<body>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <canvas id="confetti"></canvas>
+
+    <div id="topZone">
+        <div id="targetSwatch"></div>
+        <div id="colorLabel">Red</div>
+    </div>
+
+    <div id="bottomZone">
+        <div class="choice" id="btn0"></div>
+        <div class="choice" id="btn1"></div>
+    </div>
+
+    <script>
+        // 3-Second Toddler-Proof Exit
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+
+        const startHold = e => {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        };
+        const cancelHold = e => {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        };
+
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        // Web Audio Sound Effects
+        let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playWrongSound() {
+            ensureAudio();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(190, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.25);
+            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.28);
+        }
+
+        function playWinSound() {
+            ensureAudio();
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.value = freq;
+                const t = audioCtx.currentTime + idx * 0.08;
+                gain.gain.setValueAtTime(0.25, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + 0.5);
+            });
+        }
+
+        // Confetti Celebration
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        let particles = [];
+        const resize = () => {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', resize);
+        resize();
+
+        function burstConfetti(mainHex) {
+            const sparkColors = [mainHex, '#FFFFFF', '#FFCA3A', '#8AC926', '#1982C4'];
+            for (let i = 0; i < 45; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 9;
+                particles.push({
+                    x: w / 2,
+                    y: h * 0.45,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    r: 8 + Math.random() * 8,
+                    color: sparkColors[i % sparkColors.length],
+                    alpha: 1
+                });
+            }
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, w, h);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.25;
+                p.alpha -= 0.018;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+            requestAnimationFrame(loop);
+        }
+        loop();
+
+        // 7 High-Contrast Toddler Colors
+        const palette = [
+            { name: 'Red', hex: '#FF3B30' },
+            { name: 'Blue', hex: '#007AFF' },
+            { name: 'Yellow', hex: '#FFCC00' },
+            { name: 'Green', hex: '#34C759' },
+            { name: 'Orange', hex: '#FF9500' },
+            { name: 'Purple', hex: '#AF52DE' },
+            { name: 'Pink', hex: '#FF2D55' }
+        ];
+
+        // Non-repeating shuffle deck
+        let deck = [];
+        function drawNextColor() {
+            if (deck.length === 0) {
+                deck = palette.slice();
+                for (let i = deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const temp = deck[i];
+                    deck[i] = deck[j];
+                    deck[j] = temp;
+                }
+            }
+            return deck.pop();
+        }
+
+        const targetSwatch = document.getElementById('targetSwatch');
+        const colorLabel = document.getElementById('colorLabel');
+        const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
+        let currentTarget = null;
+        let locked = true;
+        let revealTimer = null;
+
+        function nextRound() {
+            locked = true;
+            clearTimeout(revealTimer);
+            document.body.classList.remove('wrong-flash', 'right-flash');
+
+            buttons.forEach(b => {
+                b.classList.remove('wrong', 'correct');
+                b.classList.add('hidden');
+            });
+
+            currentTarget = drawNextColor();
+            const decoyPool = palette.filter(c => c.name !== currentTarget.name);
+            const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
+
+            targetSwatch.style.backgroundColor = currentTarget.hex;
+            colorLabel.textContent = currentTarget.name;
+            colorLabel.style.color = currentTarget.hex;
+            targetSwatch.style.transform = 'scale(0.8)';
+            requestAnimationFrame(() => {
+                targetSwatch.style.transform = 'scale(1)';
+            });
+
+            const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
+            buttons.forEach((btn, i) => {
+                btn.style.backgroundColor = options[i].hex;
+                btn.dataset.color = options[i].name;
+            });
+
+            // 1-second delay before showing bottom choices
+            revealTimer = setTimeout(() => {
+                buttons.forEach(b => b.classList.remove('hidden'));
+                locked = false;
+            }, 1000);
+        }
+
+        function handlePick(idx) {
+            if (locked) return;
+            const btn = buttons[idx];
+            if (btn.dataset.color === currentTarget.name) {
+                locked = true;
+                playWinSound();
+                burstConfetti(currentTarget.hex);
+                document.body.classList.remove('wrong-flash');
+                document.body.classList.add('right-flash');
+                btn.classList.add('correct');
+                targetSwatch.style.transform = 'scale(1.15)';
+                setTimeout(nextRound, 1200);
+            } else {
+                playWrongSound();
+                document.body.classList.add('wrong-flash');
+                btn.classList.remove('wrong');
+                void btn.offsetWidth;
+                btn.classList.add('wrong');
+                setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
+            }
+        }
+
+        buttons.forEach((btn, idx) => {
+            btn.addEventListener('touchstart', e => {
+                e.preventDefault();
+                handlePick(idx);
+            }, { passive: false });
+            btn.addEventListener('mousedown', () => handlePick(idx));
+        });
+
+        nextRound();
+</script>
+</body>
+</html>
