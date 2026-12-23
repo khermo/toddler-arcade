@@ -6,9 +6,11 @@
     <title>Dino Eggs</title>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: linear-gradient(180deg, #8ED6FF 0%, #CFF0FF 60%, #7ED44F 60%, #5CB838 100%); }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #7ED44F; }
+        /* Full-screen sky + grass layer: inset:0 covers the entire screen including safe areas (fixes the bar at the bottom) */
+        #bg { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg, #8ED6FF 0%, #CFF0FF 60%, #7ED44F 60%, #5CB838 100%); }
         #exitBtn {
-            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 14px; width: 44px; height: 44px;
             border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
             font-size: 16px; display: flex; align-items: center; justify-content: center;
@@ -34,6 +36,26 @@
 
         /* Nest + eggs */
         #nest { position: fixed; bottom: calc(8% + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(90vmin, 560px); height: min(22vmin, 130px); z-index: 4; }
+
+        /* Sun */
+        #sun { position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 6%; width: min(19vmin, 110px); z-index: 2; }
+        #sun svg { display: block; width: 100%; height: auto; overflow: visible; }
+        #sun .face-happy { display: none; }
+        #sun.happy .face-happy { display: block; }
+        #sun.happy .face-normal { display: none; }
+        #sun.happy { animation: sunBounce 1.4s ease-in-out; }
+        #sun.happy .rays { transform-origin: 50px 50px; animation: raySpin 1.4s linear; }
+        @keyframes sunBounce { 0% { transform: scale(1); } 25% { transform: scale(1.15); } 55% { transform: scale(0.95); } 100% { transform: scale(1); } }
+        @keyframes raySpin { to { transform: rotate(90deg); } }
+
+        /* Clouds + rain */
+        .cloud { position: fixed; z-index: 1; width: min(30vmin, 170px); }
+        .cloud svg { display: block; width: 100%; height: auto; }
+        #cloud1 { top: calc(150px + env(safe-area-inset-top)); left: 7%; }
+        #cloud2 { top: calc(40px + env(safe-area-inset-top)); left: 44%; }
+        .cloud.puff { animation: puff 0.5s ease-in-out; }
+        @keyframes puff { 50% { transform: scale(1.08) translateY(4px); } }
+        .drop { position: fixed; z-index: 18; width: 5px; height: 13px; background: #4FC3F7; border-radius: 40% 40% 60% 60%; pointer-events: none; }
         .slot { position: absolute; bottom: 0; width: min(17vmin, 110px); height: min(21vmin, 135px); display: flex; align-items: flex-end; justify-content: center; }
         .egg {
             width: 82%; height: 92%; position: relative;
@@ -79,8 +101,46 @@
     </style>
 </head>
 <body>
+    <div id="bg"></div>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
     <div id="dots"><span></span><span></span><span></span><span></span><span></span></div>
+
+    <div id="sun">
+        <svg viewBox="0 0 100 100">
+            <g class="rays" stroke="#F2A900" stroke-width="5" stroke-linecap="round">
+                <line x1="80" y1="50" x2="90" y2="50"/>
+                <line x1="71" y1="71" x2="78" y2="78"/>
+                <line x1="50" y1="80" x2="50" y2="90"/>
+                <line x1="29" y1="71" x2="22" y2="78"/>
+                <line x1="20" y1="50" x2="10" y2="50"/>
+                <line x1="29" y1="29" x2="22" y2="22"/>
+                <line x1="50" y1="20" x2="50" y2="10"/>
+                <line x1="71" y1="29" x2="78" y2="22"/>
+            </g>
+            <circle cx="50" cy="50" r="24" fill="#FFD93D" stroke="#E8A200" stroke-width="3"/>
+            <g class="face-normal">
+                <circle cx="43" cy="46" r="3" fill="#8A5A00"/>
+                <circle cx="57" cy="46" r="3" fill="#8A5A00"/>
+                <path d="M 42 55 Q 50 62 58 55" fill="none" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g class="face-happy">
+                <path d="M 38 46 Q 43 40 48 46" fill="none" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 52 46 Q 57 40 62 46" fill="none" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+                <path d="M 40 54 Q 50 66 60 54" fill="none" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+            </g>
+        </svg>
+    </div>
+
+    <div class="cloud" id="cloud1">
+        <svg viewBox="0 0 120 60">
+            <path d="M 20 48 Q 6 48 6 36 Q 6 24 20 24 Q 22 10 38 10 Q 52 10 56 20 Q 62 12 74 14 Q 88 16 88 28 Q 104 28 104 38 Q 104 48 90 48 Z" fill="#FFFFFF" stroke="#BFE3FF" stroke-width="2"/>
+        </svg>
+    </div>
+    <div class="cloud" id="cloud2">
+        <svg viewBox="0 0 120 60">
+            <path d="M 20 48 Q 6 48 6 36 Q 6 24 20 24 Q 22 10 38 10 Q 52 10 56 20 Q 62 12 74 14 Q 88 16 88 28 Q 104 28 104 38 Q 104 48 90 48 Z" fill="#FFFFFF" stroke="#BFE3FF" stroke-width="2"/>
+        </svg>
+    </div>
 
     <div id="dino">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
@@ -271,7 +331,43 @@
             setTimeout(() => dinoEl.classList.remove('dance'), 1200);
         }
 
+        // --- Sun & clouds ---
+        const sunEl = document.getElementById('sun');
+        const clouds = [...document.querySelectorAll('.cloud')];
+        function inRect(x, y, el, pad) {
+            const r = el.getBoundingClientRect();
+            return x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad;
+        }
+        function tapSun() {
+            if (sunEl.classList.contains('happy')) return;
+            ensureAudio();
+            tone(880, 0.12, 'sine', 0.3); tone(1175, 0.18, 'sine', 0.3, 0.1);
+            sunEl.classList.add('happy');
+            setTimeout(() => sunEl.classList.remove('happy'), 1400);
+        }
+        function tapCloud(cloud) {
+            cloud.classList.remove('puff'); void cloud.offsetWidth; cloud.classList.add('puff');
+            ensureAudio();
+            const r = cloud.getBoundingClientRect();
+            for (let i = 0; i < 10; i++) {
+                setTimeout(() => {
+                    const d = document.createElement('div');
+                    d.className = 'drop';
+                    d.style.left = (r.left + 10 + Math.random() * (r.width - 20)) + 'px';
+                    d.style.top = (r.top + r.height * 0.75) + 'px';
+                    document.body.appendChild(d);
+                    tone(500 + Math.random() * 300, 0.06, 'sine', 0.12);
+                    d.animate([
+                        { transform: 'translateY(0)', opacity: 1 },
+                        { transform: 'translateY(34vh)', opacity: 0 }
+                    ], { duration: 900, easing: 'ease-in' }).onfinish = () => d.remove();
+                }, i * 120);
+            }
+        }
+
         function checkTap(tx, ty) {
+            if (inRect(tx, ty, sunEl, 15)) { tapSun(); return; }
+            for (const c of clouds) if (inRect(tx, ty, c, 15)) { tapCloud(c); return; }
             const egg = [...document.querySelectorAll('.egg')].find(e => {
                 const r = e.getBoundingClientRect();
                 return tx >= r.left - 15 && tx <= r.right + 15 && ty >= r.top - 15 && ty <= r.bottom + 15;
