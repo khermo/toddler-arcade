@@ -53,7 +53,7 @@
         exitBtn.addEventListener('mouseup', cancelHold);
         exitBtn.addEventListener('mouseleave', cancelHold);
 
-        // Game Logic: Light Switches & Hanging Bulbs
+        // Game Logic: One row of hanging bulbs at top, one row of wide US wall switches at bottom
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
         let w, h;
@@ -79,7 +79,8 @@
 
         function setupLamps() {
             lamps = [];
-            const count = Math.min(lampData.length, w < 600 ? 4 : 6);
+            // Optimize for 6.3" phone screen in portrait (e.g. 4 or 5 lamps in a single top row)
+            const count = w < 600 ? 4 : 6;
             const spacing = w / (count + 1);
 
             for (let i = 0; i < count; i++) {
@@ -88,8 +89,8 @@
                     id: i,
                     x: spacing * (i + 1),
                     lampY: h * 0.28,
-                    switchY: h * 0.78,
-                    radius: Math.min(50, w / (count * 2.5)),
+                    switchY: h * 0.75,
+                    radius: Math.min(48, w / (count * 2.2)),
                     color: data.color,
                     note: data.note,
                     on: false,
@@ -146,9 +147,10 @@
 
         function handleTouch(clientX, clientY) {
             for (let lamp of lamps) {
-                // Only check if the wall switch at the bottom is tapped
-                const swW = lamp.radius * 1.2;
-                const swH = lamp.radius * 2.2;
+                // Generous touch target for wide US wall switch plate
+                const count = lamps.length;
+                const swW = Math.max(55, w / (count * 1.6));
+                const swH = swW * 1.8;
                 const dxSwitch = clientX - lamp.x;
                 const dySwitch = clientY - lamp.switchY;
 
@@ -190,21 +192,25 @@
                 ctx.stroke();
             }
 
-            // Draw Lamps & Wall Switches
+            // Draw Lamps & Wide US Wall Switches in 1 row each
+            const count = lamps.length;
+            const swW = Math.max(55, w / (count * 1.6));
+            const swH = swW * 1.8;
+
             for (let lamp of lamps) {
                 if (lamp.glowIntensity > 0) {
                     lamp.glowIntensity *= 0.96;
                 }
 
-                // 1. Draw Lamp Bulb at Top (Display only)
+                // 1. Draw Lamp Bulb at Top
                 ctx.save();
                 if (lamp.on) {
-                    const gradient = ctx.createRadialGradient(lamp.x, lamp.lampY, 5, lamp.x, lamp.lampY, lamp.radius * 2.5);
+                    const gradient = ctx.createRadialGradient(lamp.x, lamp.lampY, 5, lamp.x, lamp.lampY, lamp.radius * 2.2);
                     gradient.addColorStop(0, lamp.color);
                     gradient.addColorStop(1, 'transparent');
                     ctx.fillStyle = gradient;
                     ctx.beginPath();
-                    ctx.arc(lamp.x, lamp.lampY, lamp.radius * 2.5, 0, Math.PI * 2);
+                    ctx.arc(lamp.x, lamp.lampY, lamp.radius * 2.2, 0, Math.PI * 2);
                     ctx.fill();
                 }
 
@@ -224,38 +230,34 @@
                 }
                 ctx.restore();
 
-                // 2. Draw Standard US Wall Switch at Bottom
+                // 2. Draw Wide US Wall Switch at Bottom
                 ctx.save();
                 ctx.translate(lamp.x, lamp.switchY);
 
-                const swW = lamp.radius * 1.1;
-                const swH = lamp.radius * 2.0;
-
-                // Color-accented wall plate border or backing glow
-                ctx.fillStyle = '#f3f4f6'; // Standard white US wall plate
-                ctx.strokeStyle = lamp.color; // Color matched border for toddler
-                ctx.lineWidth = 4;
+                // Wall plate
+                ctx.fillStyle = '#f3f4f6';
+                ctx.strokeStyle = lamp.color;
+                ctx.lineWidth = 5;
                 ctx.beginPath();
-                ctx.roundRect(-swW/2, -swH/2, swW, swH, 12);
+                ctx.roundRect(-swW/2, -swH/2, swW, swH, 14);
                 ctx.fill();
                 ctx.stroke();
 
-                // Screw heads at top and bottom of plate
+                // Screw heads
                 ctx.fillStyle = '#9ca3af';
                 ctx.beginPath();
-                ctx.arc(0, -swH/2 + 12, 3, 0, Math.PI * 2);
-                ctx.arc(0, swH/2 - 12, 3, 0, Math.PI * 2);
+                ctx.arc(0, -swH/2 + 14, 3.5, 0, Math.PI * 2);
+                ctx.arc(0, swH/2 - 14, 3.5, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Toggle Switch Lever (US Style)
-                // When ON, toggle is pushed UP. When OFF, toggle is pushed DOWN.
-                ctx.fillStyle = lamp.on ? '#d1d5db' : '#9ca3af';
+                // Standard US Toggle Lever (Wide & easy to push)
+                ctx.fillStyle = lamp.on ? '#e5e7eb' : '#9ca3af';
                 ctx.strokeStyle = '#4b5563';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 2.5;
                 
-                const toggleW = swW * 0.35;
+                const toggleW = swW * 0.45;
                 const toggleH = swH * 0.4;
-                const toggleY = lamp.on ? -toggleH * 0.7 : toggleH * 0.1;
+                const toggleY = lamp.on ? -toggleH * 0.75 : toggleH * 0.15;
 
                 ctx.beginPath();
                 ctx.roundRect(-toggleW/2, toggleY, toggleW, toggleH, 6);
