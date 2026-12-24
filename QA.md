@@ -117,6 +117,26 @@ The generic harness runs these scenarios for every game spec:
    Fix all failures and inspect screenshots in `qa/artifacts/my-game/` when tuning layout.
    A game is not considered done until `--all` reports `QA PASS`.
 
+## One-prompt agent workflow (QA auto-fix loop)
+
+QA must pass; it is the automated gate the agent iterates against, not a human step.
+When asked to build a game and push when done, an agent should proceed end-to-end:
+
+1. Build `games/<game>.html` and add `qa/games/<game>.py` (from `_template.py`).
+2. Update `index.html`, `README.md`, and `sw.js` (bump `CACHE_NAME`, add the asset).
+3. Run `python qa/run_qa.py --game <game>.html --screenshots --verbose`.
+4. On failure, read the assertion/error, inspect `qa/artifacts/<game>/FAIL_*.png`, fix
+   the game/spec/integration, and rerun. Repeat until the single-game check passes.
+5. Run `python qa/run_qa.py --all` and keep fixing until it reports `QA PASS`.
+6. Commit only the intended files (never `.opencode/` or `qa/artifacts/`).
+7. If the user explicitly asked to push (e.g. "push to GitHub when done"), that is
+   confirmation: push to `origin main` and report the commit/QA result. If push was not
+   requested, stop after committing and ask.
+
+Never weaken checks, delete assertions, or add a new game to `qa/legacy_games.txt` to
+make QA pass. If a spec assertion itself is wrong, fix the spec to assert the intended
+real behavior — not to hide a bug.
+
 ## Continuous integration
 
 `.github/workflows/qa.yml` installs Python + Chromium and runs

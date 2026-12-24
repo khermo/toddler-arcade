@@ -4,7 +4,8 @@ This is a public repository. Contributions and AI agents must follow these rules
 
 ## Contribution Rules
 
-- Never push changes to GitHub automatically; always ask for confirmation before pushing to remote repositories.
+- Only push when the user explicitly asks to push in their request (for example, "push to GitHub when done"). That explicit request counts as confirmation: once QA passes, commit and push without asking again. If pushing was not explicitly requested, ask before pushing.
+- Never bypass QA to unblock a push.
 - Keep tool calls minimal: never read or edit more than 2 files in a single turn.
 - Do not scan or search the repository unless the exact filename is unknown.
 - When updating multiple games, edit ONE file first, verify it, and stop for user confirmation before touching other files.
@@ -22,5 +23,7 @@ This is a public repository. Contributions and AI agents must follow these rules
 - Follow `QA.md` and the existing example spec `qa/games/reindeer.py`.
 - Every new game MUST ship with a spec in `qa/games/<game-stem>.py` (copy `qa/games/_template.py`), and MUST NOT be added to `qa/legacy_games.txt`.
 - Before declaring any new game or update done, run `python qa/run_qa.py --game <file>.html --screenshots --verbose` and then `python qa/run_qa.py --all`; both must report `QA PASS`. Inspect `qa/artifacts/<game>/` screenshots when changing layout.
+- QA is a hard release gate, not a human checkpoint: when a check fails, diagnose and fix the game/spec/integration and rerun the failing scenario and `python qa/run_qa.py --all` autonomously until it reports `QA PASS`. Do not ask the user to debug QA failures, weaken tests, delete checks, or add a new game to `qa/legacy_games.txt` to get green.
+- End-to-end one-prompt flow for "Build X game, push to GitHub when done": build `games/x.html`, add `qa/games/x.py`, update `index.html`, `README.md`, and `sw.js`, loop QA until `python qa/run_qa.py --all` reports `QA PASS`, inspect screenshots, commit only intended files, and push `main` without asking again. Report the commit and QA result after pushing.
 - CI (`.github/workflows/qa.yml`) runs `python qa/run_qa.py --all` on pushes/PRs; a new game without a spec or with failing checks makes the workflow fail. Enable branch protection requiring the `Game QA / qa` check on `main` if you want CI to block merges/direct pushes.
 - See `QA.md` for all automatic checks (layout across viewports, `#bg`, safe-area exit hold-to-leave touch+mouse, gameplay spec, service-worker/offline play, console errors, publishing files).
