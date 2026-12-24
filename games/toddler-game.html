@@ -38,6 +38,13 @@
     <canvas id="gameCanvas"></canvas>
 
     <script>
+        // Robust history trap to block iOS swipe-back navigation
+        history.pushState(null, '', location.href);
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => {
+            history.pushState(null, '', location.href);
+        });
+
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         

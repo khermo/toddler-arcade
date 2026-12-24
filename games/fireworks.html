@@ -36,7 +36,7 @@
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
     <div id="bg"></div>
-    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid slice" overflow="visible">
         <defs>
             <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#0b1026"/>
@@ -85,6 +85,13 @@
     </svg>
 
     <script>
+        // Robust history trap to block iOS swipe-back navigation
+        history.pushState(null, '', location.href);
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => {
+            history.pushState(null, '', location.href);
+        });
+
         // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');

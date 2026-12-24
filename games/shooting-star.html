@@ -97,6 +97,13 @@
     <div id="hills"></div>
 
     <script>
+        // Robust history trap to block iOS swipe-back navigation
+        history.pushState(null, '', location.href);
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => {
+            history.pushState(null, '', location.href);
+        });
+
         const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
         const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };

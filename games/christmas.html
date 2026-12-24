@@ -25,6 +25,13 @@
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
     <canvas id="c"></canvas>
     <script>
+        // Robust history trap to block iOS swipe-back navigation
+        history.pushState(null, '', location.href);
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => {
+            history.pushState(null, '', location.href);
+        });
+
         // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');
