@@ -60,7 +60,7 @@
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
     <!-- Portrait scene sized for tall phone screens (iPhone 16 Pro class displays) -->
-    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet">
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
         <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#aee1f9"/>
@@ -73,8 +73,9 @@
         </defs>
 
         <!-- Sky & ground -->
-        <rect x="0" y="0" width="600" height="1050" fill="url(#sky)"/>
-        <path d="M0,930 Q150,900 300,925 T600,915 L600,1050 L0,1050 Z" fill="url(#ground)"/>
+        <!-- Overscan: paints beyond the viewBox so tall phone screens have no empty bands -->
+        <rect x="-400" y="-400" width="1400" height="1450" fill="url(#sky)"/>
+        <path d="M0,930 Q150,900 300,925 T600,915 L600,1450 L0,1450 Z" fill="url(#ground)"/>
 
         <!-- Trees in background (tucked into far bottom corners, clear of the item cards) -->
         <g opacity="0.85">

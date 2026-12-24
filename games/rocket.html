@@ -46,7 +46,7 @@
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet">
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
         <defs>
             <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#0b1026"/>
@@ -63,7 +63,8 @@
             </linearGradient>
         </defs>
 
-        <rect x="0" y="0" width="600" height="1050" fill="url(#duskSky)"/>
+        <!-- Overscan: paints beyond the viewBox so tall phone screens have no empty bands -->
+        <rect x="-400" y="-400" width="1400" height="1450" fill="url(#duskSky)"/>
 
         <!-- Moon & stars -->
         <circle cx="470" cy="150" r="85" fill="url(#moonGlow)" opacity="0.5"/>
@@ -71,7 +72,7 @@
         <g id="stars"></g>
 
         <!-- Launch pad & ground -->
-        <path d="M0,880 Q150,850 300,870 T600,860 L600,1050 L0,1050 Z" fill="#2e3d2f"/>
+        <path d="M0,880 Q150,850 300,870 T600,860 L600,1450 L0,1450 Z" fill="#2e3d2f"/>
         <rect x="180" y="905" width="240" height="26" rx="6" fill="#5c6672"/>
         <rect x="200" y="931" width="200" height="14" rx="4" fill="#454e59"/>
         <g fill="#ffd166">

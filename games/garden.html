@@ -61,7 +61,7 @@
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet">
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
         <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#aee1f9"/>
@@ -77,7 +77,8 @@
             </radialGradient>
         </defs>
 
-        <rect x="0" y="0" width="600" height="1050" fill="url(#sky)"/>
+        <!-- Overscan: paints beyond the viewBox so tall phone screens have no empty bands -->
+        <rect x="-400" y="-400" width="1400" height="1450" fill="url(#sky)"/>
 
         <!-- Sun & clouds -->
         <circle cx="490" cy="150" r="110" fill="url(#sunGlow)"/>
@@ -91,7 +92,7 @@
         </g>
 
         <!-- Grass -->
-        <path d="M0,760 Q150,730 300,750 T600,740 L600,1050 L0,1050 Z" fill="url(#grass)"/>
+        <path d="M0,760 Q150,730 300,750 T600,740 L600,1450 L0,1450 Z" fill="url(#grass)"/>
         <!-- grass tufts -->
         <g stroke="#4c9112" stroke-width="4" stroke-linecap="round" fill="none">
             <path d="M60,940 q5,-18 10,0 M80,945 q5,-18 10,0"/>
