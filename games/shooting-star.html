@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Shooting Star Night</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #0b1026; }
+        #bg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 50% 30%, #1a2347 0%, #0b1026 70%, #050712 100%); }
+        #exitBtn {
+            position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 14px; width: 44px; height: 44px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
+
+        /* Moon */
+        #moon {
+            position: fixed; top: calc(40px + env(safe-area-inset-top)); right: 8%;
+            width: min(22vmin, 130px); height: min(22vmin, 130px);
+            background: #FFF9E6; border-radius: 50%;
+            box-shadow: 0 0 40px rgba(255, 249, 230, 0.5), inset -12px -8px 0 rgba(220, 210, 170, 0.3);
+            z-index: 2; display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+        #moon .face {
+            width: 60%; height: 60%; position: relative;
+        }
+        #moon .eye {
+            position: absolute; top: 30%; width: 12%; height: 18%; background: #4a4530; border-radius: 50%;
+        }
+        #moon .eye.left { left: 22%; }
+        #moon .eye.right { right: 22%; }
+        #moon .smile {
+            position: absolute; bottom: 20%; left: 25%; width: 50%; height: 35%;
+            border-bottom: 4px solid #4a4530; border-radius: 0 0 50% 50%;
+        }
+        #moon.happy { animation: moonBounce 0.8s ease-in-out; }
+        @keyframes moonBounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15) rotate(5deg); } }
+
+        /* Star container & Stars */
+        .star-item {
+            position: fixed; z-index: 10; cursor: pointer;
+            filter: drop-shadow(0 0 10px rgba(255, 230, 100, 0.6));
+            animation: pulseStar 2s ease-in-out infinite alternate;
+        }
+        @keyframes pulseStar {
+            0% { transform: scale(0.9); opacity: 0.8; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+        .star-item svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+        /* Shooting star streak */
+        .shooting-streak {
+            position: fixed; z-index: 15; pointer-events: none;
+            background: linear-gradient(270deg, rgba(255,255,255,1) 0%, rgba(255,220,100,0.8) 40%, rgba(255,255,255,0) 100%);
+            border-radius: 50%;
+            transform-origin: right center;
+        }
+
+        /* Sparkles & Floating surprise */
+        .sparkle { position: fixed; z-index: 20; pointer-events: none; border-radius: 50%; }
+        .surprise {
+            position: fixed; z-index: 25; pointer-events: none;
+            font-size: min(12vmin, 75px); line-height: 1;
+            animation: floatUp 1.8s ease-out forwards;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.3); opacity: 0; }
+            20% { transform: translateY(-15px) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-50vh) scale(1); opacity: 0; }
+        }
+
+        /* Sleeping Cute Cloud / Mountain silhouette at bottom */
+        #hills {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 12vh;
+            background: radial-gradient(ellipse at 50% 100%, #151d38 0%, #0b1026 100%);
+            z-index: 1; border-top-left-radius: 50% 20px; border-top-right-radius: 50% 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="bg"></div>
+    <div id="exitBtn">🔒<div id="exitFill"></div></div>
+
+    <div id="moon">
+        <div class="face">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="smile"></div>
+        </div>
+    </div>
+
+    <div id="hills"></div>
+
+    <script>
+        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        let holdTimer, holdStart;
+        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) window.location.href = '../index.html';
+            else holdTimer = requestAnimationFrame(updateHold);
+        };
+        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
+        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
+        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+
+        // --- Audio ---
+        let audioCtx;
+        function ensureAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        function tone(freq, dur, type, vol, delay) {
+            ensureAudio();
+            const t = audioCtx.currentTime + (delay || 0);
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(vol || 0.3, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(t); osc.stop(t + dur);
+        }
+        const chimeSound = () => {
+            [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.3, 'sine', 0.25, i * 0.08));
+        };
+        const popSound = () => { tone(600, 0.1, 'sine', 0.3); tone(1200, 0.15, 'sine', 0.2, 0.05); };
+
+        // --- Stars setup ---
+        const starColors = ['#FFD700', '#FFA500', '#00FFFF', '#FF69B4', '#ADFF2F', '#FFFFFF'];
+        const surpriseIcons = ['🌟', '🌙', '✨', '🚀', '💫', '🦉', '💖', '🎵'];
+        const sparkleColors = ['#FFD700', '#FFF', '#87CEEB', '#FF69B4', '#FFA500'];
+
+        function createStarSVG(color) {
+            return `<svg viewBox="0 0 100 100">
+                <polygon points="50,5 61,35 95,35 68,55 78,85 50,70 22,85 32,55 5,35 39,35" fill="${color}" stroke="#FFFFFF" stroke-width="3"/>
+            </svg>`;
+        }
+
+        function spawnStar(x, y, isInitial = false) {
+            const size = Math.floor(60 + Math.random() * 40);
+            const el = document.createElement('div');
+            el.className = 'star-item';
+            el.style.width = size + 'px';
+            el.style.height = size + 'px';
+            el.style.left = (x - size / 2) + 'px';
+            el.style.top = (y - size / 2) + 'px';
+
+            const color = starColors[Math.floor(Math.random() * starColors.length)];
+            el.innerHTML = createStarSVG(color);
+
+            const handleTap = (e) => {
+                if (e) e.stopPropagation();
+                triggerShootingStar(el, x, y);
+            };
+
+            el.addEventListener('touchstart', handleTap, {passive: true});
+            el.addEventListener('mousedown', handleTap);
+
+            document.body.appendChild(el);
+            if (!isInitial) {
+                el.animate([
+                    { transform: 'scale(0)', opacity: 0 },
+                    { transform: 'scale(1.2)', opacity: 1 },
+                    { transform: 'scale(1)', opacity: 1 }
+                ], { duration: 400, easing: 'ease-out' });
+            }
+        }
+
+        // Initial background stars
+        function initStars() {
+            for (let i = 0; i < 12; i++) {
+                const x = 50 + Math.random() * (window.innerWidth - 100);
+                const y = 50 + Math.random() * (window.innerHeight * 0.65);
+                spawnStar(x, y, true);
+            }
+        }
+        initStars();
+
+        function burstSparkles(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                const s = document.createElement('div');
+                s.className = 'sparkle';
+                const sz = 6 + Math.random() * 8;
+                s.style.width = s.style.height = sz + 'px';
+                s.style.left = x + 'px'; s.style.top = y + 'px';
+                s.style.background = sparkleColors[Math.floor(Math.random() * sparkleColors.length)];
+                document.body.appendChild(s);
+
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 50 + Math.random() * 120;
+                s.animate([
+                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
+                    { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`, opacity: 0 }
+                ], { duration: 800 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => s.remove();
+            }
+        }
+
+        function showSurprise(x, y) {
+            const s = document.createElement('div');
+            s.className = 'surprise';
+            s.textContent = surpriseIcons[Math.floor(Math.random() * surpriseIcons.length)];
+            s.style.left = (x - 30) + 'px'; s.style.top = (y - 30) + 'px';
+            document.body.appendChild(s);
+            setTimeout(() => s.remove(), 1800);
+        }
+
+        function triggerShootingStar(el, startX, startY) {
+            ensureAudio();
+            chimeSound();
+            popSound();
+
+            el.remove();
+            burstSparkles(startX, startY, 20);
+            showSurprise(startX, startY);
+
+            // Create shooting star streak flying across screen
+            const streak = document.createElement('div');
+            streak.className = 'shooting-streak';
+            document.body.appendChild(streak);
+
+            const endX = -100;
+            const endY = window.innerHeight + 100;
+            const angle = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
+            const distance = Math.hypot(endX - startX, endY - startY);
+
+            streak.style.left = startX + 'px';
+            streak.style.top = startY + 'px';
+            streak.style.width = '0px';
+            streak.style.height = '6px';
+            streak.style.transform = `rotate(${angle}deg)`;
+
+            streak.animate([
+                { width: '0px', opacity: 1 },
+                { width: distance + 'px', opacity: 1 },
+                { width: distance + 'px', transform: `translate(${endX - startX}px, ${endY - startY}px) rotate(${angle}deg)`, opacity: 0 }
+            ], { duration: 900, easing: 'ease-out' }).onfinish = () => streak.remove();
+
+            // Respawn a new star elsewhere after a moment
+            setTimeout(() => {
+                const nx = 60 + Math.random() * (window.innerWidth - 120);
+                const ny = 60 + Math.random() * (window.innerHeight * 0.6);
+                spawnStar(nx, ny);
+            }, 600);
+        }
+
+        // Tap Moon
+        const moon = document.getElementById('moon');
+        function tapMoon(e) {
+            if (e) e.stopPropagation();
+            ensureAudio();
+            tone(440, 0.15, 'sine', 0.3); tone(880, 0.2, 'sine', 0.3, 0.1);
+            moon.classList.remove('happy'); void moon.offsetWidth; moon.classList.add('happy');
+            const r = moon.getBoundingClientRect();
+            burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 15);
+            showSurprise(r.left + r.width / 2, r.top + r.height / 2);
+            setTimeout(() => moon.classList.remove('happy'), 800);
+        }
+        moon.addEventListener('touchstart', tapMoon, {passive: true});
+        moon.addEventListener('mousedown', tapMoon);
+
+        // Tap anywhere in the background to create a cute sparkle or quick mini star
+        window.addEventListener('touchstart', e => {
+            if (e.target === exitBtn || e.target.closest('#moon') || e.target.closest('.star-item')) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) {
+                burstSparkles(t.clientX, t.clientY, 8);
+                tone(700 + Math.random() * 400, 0.08, 'sine', 0.15);
+            }
+        }, {passive: false});
+
+        window.addEventListener('mousedown', e => {
+            if (e.target === exitBtn || e.target.closest('#moon') || e.target.closest('.star-item')) return;
+            burstSparkles(e.clientX, e.clientY, 8);
+            tone(700 + Math.random() * 400, 0.08, 'sine', 0.15);
+        });
+    </script>
+</body>
+</html>

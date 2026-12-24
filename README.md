@@ -20,6 +20,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Farm Friends:** Tap the wiggling farm animals around the barn — each one bounces and makes its own happy sound.
 - **Rocket Launch:** Tap the rocket to ignite the engines, watch it shake on the pad, then lift off into space with sparks and a happy twinkle.
 - **Flower Garden:** Tap the seed mounds to grow a rainbow of flowers — when all five bloom, butterflies arrive for a celebration!
+- **Shooting Star Night:** Tap glowing stars to turn them into shooting stars streaking across the night sky with magical chimes, sparkles, and a happy smiling moon!
 
 ## License
 MIT
