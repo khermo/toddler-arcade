@@ -249,15 +249,6 @@
                 ctx.fillRect(-sz/2, -10, sz, 20);
                 ctx.fillRect(-10, -sz/2, 20, sz);
 
-                // Lid / text prompt when closed
-                if (!box.open) {
-                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-                    ctx.font = 'bold 24px sans-serif';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('🎁 Tap!', 0, 0);
-                }
-
                 ctx.restore();
             }
 
