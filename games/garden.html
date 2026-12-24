@@ -11,8 +11,19 @@
             /* Solid color (not a gradient): iOS only extends solid colors into
                the bottom safe area of home-screen web apps */
             background-color: #5aa316;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
-        svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         /* Fixed full-screen backdrop: inset:0 covers the entire screen including
            safe areas (fixes the white bar at the bottom on home-screen web apps) */
         #bg { position: fixed; inset: 0; z-index: 0; background-color: #5aa316;
