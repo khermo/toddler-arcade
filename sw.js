@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toddler-arcade-v28';
+const CACHE_NAME = 'toddler-arcade-v29';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,8 @@ const ASSETS = [
   './games/fireworks.html',
   './games/farm.html',
   './games/garden.html',
-  './games/shooting-star.html'
+  './games/shooting-star.html',
+  './games/reindeer.html'
 ];
 
 self.addEventListener('install', (event) => {

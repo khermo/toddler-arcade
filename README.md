@@ -19,6 +19,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Farm Friends:** Tap the wiggling farm animals around the barn — each one bounces and makes its own happy sound.
 - **Flower Garden:** Tap the seed mounds to grow a rainbow of flowers — when all five bloom, butterflies arrive for a celebration!
 - **Shooting Star Night:** Tap glowing stars to turn them into shooting stars streaking across the night sky with magical chimes, sparkles, and a happy smiling moon!
+- **Reindeer Bells:** Tap floating golden bells to send them flying into Rudy's sleigh — every five bells fills the sleigh and sends Rudy on a magical star-trail flight!
 
 ## License
 MIT

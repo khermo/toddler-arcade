@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b1f4b">
+    <title>Reindeer Bells</title>
+    <link rel="icon" type="image/png" href="../icon.png">
+    <style>
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+        html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #0b1f4b; overscroll-behavior: none; }
+        /* Fixed full-screen sky-to-snow layer: paints the iOS bottom safe-area and notch regions */
+        #bg { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg, #07173d 0%, #12336b 34%, #3f66ab 58%, #b9d4f2 72%, #eef7ff 82%, #f8fcff 100%); }
+
+        #exitBtn {
+            position: fixed; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 44px; height: 44px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
+            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
+            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            z-index: 100; overflow: hidden; touch-action: none;
+        }
+        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
+
+        /* Star progress pips (kept below the dynamic island / notch) */
+        #pips { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 20px); left: 50%; transform: translateX(-50%); display: flex; gap: 9px; z-index: 40; pointer-events: none; }
+        #pips span { font-size: 22px; line-height: 1; color: rgba(255,255,255,0.24); text-shadow: 0 2px 4px rgba(0,0,0,0.3); transform: scale(0.9); }
+        #pips span.on { color: #FFD447; text-shadow: 0 0 12px rgba(255,212,71,0.95), 0 2px 4px rgba(0,0,0,0.3); animation: pipPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        @keyframes pipPop { 0% { transform: scale(0.5) rotate(-25deg); } 60% { transform: scale(1.45) rotate(8deg); } 100% { transform: scale(1.15) rotate(0deg); } }
+
+        /* Backdrop illustration */
+        #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; pointer-events: none; }
+        .aurora { animation: auroraSway 10s ease-in-out infinite alternate; transform-origin: 50% 30%; }
+        @keyframes auroraSway { from { transform: translateX(-16px) skewX(-2deg); } to { transform: translateX(16px) skewX(2deg); } }
+        .star { animation: twinkle 2.6s ease-in-out infinite alternate; }
+        @keyframes twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+
+        /* Moon (tap to make it giggle) */
+        #moon {
+            position: fixed; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 7%;
+            width: clamp(74px, 22vmin, 130px); aspect-ratio: 1; z-index: 3; pointer-events: none;
+            filter: drop-shadow(0 0 22px rgba(255,240,170,0.55));
+        }
+        #moon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        #moon .face-happy { display: none; }
+        #moon.happy .face-normal { display: none; }
+        #moon.happy .face-happy { display: block; }
+        #moon.happy { animation: moonJoy 0.85s ease; }
+        @keyframes moonJoy { 0%, 100% { transform: scale(1) rotate(0deg); } 25% { transform: scale(1.14) rotate(-5deg); } 62% { transform: scale(1.08) rotate(5deg); } }
+
+        /* Falling snow */
+        #snow { position: fixed; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+        .flake { position: absolute; top: -10vh; border-radius: 50%; background: #ffffff; opacity: 0.78; animation: snowfall linear infinite; will-change: transform; }
+        .flake.crystal { background: none; color: rgba(255,255,255,0.75); line-height: 1; text-shadow: 0 0 6px rgba(255,255,255,0.5); }
+        @keyframes snowfall { 0% { transform: translate3d(0, -10vh, 0) rotate(0deg); } 100% { transform: translate3d(var(--drift, 20px), 114vh, 0) rotate(180deg); } }
+
+        /* Floating golden bells */
+        #bells { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+        .bell {
+            --bell-size: clamp(66px, 20vmin, 112px);
+            position: fixed; width: var(--bell-size); height: var(--bell-size);
+            margin-left: calc(var(--bell-size) * -0.5); margin-top: calc(var(--bell-size) * -0.5);
+        }
+        .bell-inner {
+            width: 100%; height: 100%; transform-origin: 50% 55%; will-change: transform;
+            animation: bellBob var(--bob-dur, 2.7s) ease-in-out var(--bob-delay, 0s) infinite;
+            filter: drop-shadow(0 0 13px rgba(255,212,80,0.6)) drop-shadow(0 7px 7px rgba(0,0,0,0.28));
+        }
+        .bell-inner svg { display: block; width: 100%; height: 100%; overflow: visible; }
+        @keyframes bellBob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-9px) rotate(5deg); } }
+        .bell-inner.ring { animation: bellRing 0.62s ease; }
+        @keyframes bellRing { 0%, 100% { transform: rotate(0deg) scale(1); } 18% { transform: rotate(-16deg) scale(1.08); } 44% { transform: rotate(14deg) scale(1.1); } 68% { transform: rotate(-10deg) scale(1.05); } 85% { transform: rotate(6deg) scale(1.03); } }
+        .bell-inner.fly { animation: bellFly 0.56s cubic-bezier(0.45, -0.1, 0.75, 1) forwards; }
+        @keyframes bellFly {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            28% { transform: translate(calc(var(--fly-x) * 0.26), calc(var(--fly-y) * 0.06)) scale(1.22) rotate(-25deg); opacity: 1; }
+            100% { transform: translate(var(--fly-x), var(--fly-y)) scale(0.28) rotate(300deg); opacity: 0.9; }
+        }
+        .bell-inner.pop { animation: bellPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        @keyframes bellPop { 0% { transform: scale(0) rotate(-25deg); opacity: 0; } 70% { transform: scale(1.18) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0deg); opacity: 1; } }
+
+        /* Rudolph & sleigh */
+        #rudy {
+            position: fixed; left: 50%; bottom: calc(7% + env(safe-area-inset-bottom, 0px));
+            width: min(88vw, 430px, 60vh); margin-left: calc(min(88vw, 430px, 60vh) * -0.5);
+            z-index: 6; pointer-events: none; will-change: transform;
+        }
+        #rudy-bounce { transform-origin: 50% 100%; will-change: transform; }
+        #rudy-bounce > svg { display: block; width: 100%; height: auto; overflow: visible; }
+        #rudy-head { transform-box: fill-box; transform-origin: 18% 92%; animation: headBob 3.2s ease-in-out infinite; }
+        @keyframes headBob { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-2.4deg); } }
+        #tail { transform-box: fill-box; transform-origin: 100% 60%; animation: tailWag 1.9s ease-in-out infinite; }
+        @keyframes tailWag { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+        #eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: blink 4.8s infinite; }
+        @keyframes blink { 0%, 91%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+        #noseGlow { transform-box: fill-box; transform-origin: 50% 50%; animation: nosePulse 2.1s ease-in-out infinite; }
+        @keyframes nosePulse { 0%, 100% { opacity: 0.5; transform: scale(0.9); } 50% { opacity: 0.9; transform: scale(1.08); } }
+
+        #giftLayer .gift { opacity: 0; transform: scale(0); transform-box: fill-box; transform-origin: 50% 100%; }
+        #giftLayer .gift.show { opacity: 1; transform: scale(1); animation: giftPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        @keyframes giftPop { 0% { opacity: 0; transform: translateY(14px) scale(0.2) rotate(-12deg); } 60% { opacity: 1; transform: translateY(-5px) scale(1.14) rotate(4deg); } 100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); } }
+
+        #rudy.hop #rudy-bounce { animation: rudyHop 0.52s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        @keyframes rudyHop { 0%, 100% { transform: translateY(0) scale(1); } 35% { transform: translateY(-12px) scale(1.03, 0.97); } 66% { transform: translateY(0) scale(0.98, 1.02); } }
+        #rudy.boop #noseGlow { animation: noseBurst 0.55s ease; }
+        @keyframes noseBurst { 0%, 100% { opacity: 0.6; transform: scale(1); } 40% { opacity: 1; transform: scale(1.55); } }
+        #rudy.sleigh-jingle #sleigh { animation: sleighJingle 0.5s ease; transform-box: fill-box; transform-origin: 50% 80%; }
+        @keyframes sleighJingle { 0%, 100% { transform: rotate(0deg); } 20% { transform: rotate(-3deg) translateY(-3px); } 45% { transform: rotate(3deg); } 70% { transform: rotate(-2deg); } 85% { transform: rotate(1.5deg); } }
+        #rudy.fly #rudy-bounce { animation: flyBob 0.32s ease-in-out infinite alternate; }
+        @keyframes flyBob { from { transform: translateY(0) rotate(-2deg) scale(1.02); } to { transform: translateY(-5px) rotate(2deg) scale(1.02); } }
+        #rudy.fly #rudy-head { animation-duration: 0.55s; }
+        #rudy.fly #tail { animation-duration: 0.3s; }
+        #rudy.fly #noseGlow { animation: noseFly 0.38s ease-in-out infinite alternate; }
+        @keyframes noseFly { from { opacity: 0.8; transform: scale(1.1); } to { opacity: 1; transform: scale(1.7); } }
+
+        /* Sparkles, confetti, floating surprises and star trail */
+        #fx { position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden; }
+        .spark { position: fixed; border-radius: 50%; pointer-events: none; will-change: transform, opacity; }
+        .spark.star { background: none !important; border-radius: 0; line-height: 1; text-shadow: 0 0 9px rgba(255,228,140,0.95); }
+        .confetti { position: fixed; pointer-events: none; will-change: transform, opacity; }
+        .float-emoji { position: fixed; pointer-events: none; line-height: 1; will-change: transform, opacity; }
+        .trail { position: fixed; z-index: 18; pointer-events: none; line-height: 1; will-change: transform, opacity; text-shadow: 0 0 8px rgba(255,220,120,0.95); }
+    </style>
+</head>
+<body>
+    <div id="bg"></div>
+    <div id="exitBtn" role="button" aria-label="Hold to exit">🔒<div id="exitFill"></div></div>
+    <div id="pips" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+
+    <!-- Night sky, aurora, snowy hills and a tiny glowing village -->
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#07173d"/>
+                <stop offset="36%" stop-color="#12336b"/>
+                <stop offset="60%" stop-color="#3f66ab"/>
+                <stop offset="76%" stop-color="#8eb5e3"/>
+                <stop offset="100%" stop-color="#d7e9fb"/>
+            </linearGradient>
+            <linearGradient id="auroraA" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7DF9C8" stop-opacity="0"/>
+                <stop offset="40%" stop-color="#7DF9C8" stop-opacity="0.8"/>
+                <stop offset="78%" stop-color="#B58CFF" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#FF9BD2" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="auroraB" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#7DF9C8" stop-opacity="0"/>
+                <stop offset="35%" stop-color="#6FE7FF" stop-opacity="0.45"/>
+                <stop offset="70%" stop-color="#7DF9C8" stop-opacity="0.7"/>
+                <stop offset="100%" stop-color="#FFB1E0" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#88addb"/><stop offset="100%" stop-color="#b9d5f0"/>
+            </linearGradient>
+            <linearGradient id="hillMid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#c2dcf5"/><stop offset="100%" stop-color="#e6f2fe"/>
+            </linearGradient>
+            <linearGradient id="snowA" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e2f0fd"/><stop offset="100%" stop-color="#f4faff"/>
+            </linearGradient>
+            <filter id="softBlur" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="18"/>
+            </filter>
+            <!-- Snow-capped pine tree, base at (0, 0) in its local space -->
+            <g id="pine">
+                <rect x="-9" y="214" width="18" height="64" rx="8" fill="#5b3928"/>
+                <path d="M 0 -4 L 50 86 L 26 76 L 0 94 L -26 76 L -50 86 Z" fill="#1a4a58"/>
+                <path d="M 0 -4 L 28 44 Q 14 34 2 48 Q -10 34 -24 44 Z" fill="#f5fbff"/>
+                <path d="M 0 50 L 66 148 L 32 136 L 0 154 L -32 136 L -66 148 Z" fill="#143f4c"/>
+                <path d="M 0 50 L 42 104 Q 28 94 10 108 Q -2 96 -14 106 Q -24 98 -36 104 Z" fill="#edf8ff"/>
+                <path d="M 0 108 L 82 222 L 38 210 L 0 232 L -38 210 L -82 222 Z" fill="#0f3541"/>
+                <path d="M 0 108 L 54 166 Q 36 154 16 170 Q 0 156 -18 166 Q -34 154 -50 166 Z" fill="#f7fcff"/>
+            </g>
+        </defs>
+
+        <rect width="600" height="1050" fill="url(#skyGrad)"/>
+
+        <!-- Aurora ribbons -->
+        <g class="aurora" filter="url(#softBlur)" fill="none" stroke-linecap="round">
+            <path d="M -60 190 C 80 80 220 260 380 150 S 620 110 680 200" stroke="url(#auroraA)" stroke-width="46"/>
+            <path d="M -50 290 C 100 210 250 340 410 240 S 630 220 680 300" stroke="url(#auroraB)" stroke-width="36"/>
+        </g>
+
+        <!-- Twinkling stars (filled in by JS) -->
+        <g id="starLayer" fill="#ffffff"></g>
+        <g class="sparkle-stars" fill="#FFF4C2">
+            <path class="star" style="animation-duration:3.4s" d="M 132 108 L 135 118 L 145 121 L 135 124 L 132 134 L 129 124 L 119 121 L 129 118 Z"/>
+            <path class="star" style="animation-duration:2.7s; animation-delay:-1s" d="M 286 74 L 288 81 L 295 83 L 288 85 L 286 92 L 284 85 L 277 83 L 284 81 Z"/>
+            <path class="star" style="animation-duration:3.9s; animation-delay:-2s" d="M 468 286 L 471 295 L 480 298 L 471 301 L 468 310 L 465 301 L 456 298 L 465 295 Z"/>
+            <path class="star" style="animation-duration:3.1s; animation-delay:-0.5s" d="M 88 400 L 91 409 L 100 412 L 91 415 L 88 424 L 85 415 L 76 412 L 85 409 Z"/>
+            <path class="star" style="animation-duration:3.6s; animation-delay:-1.6s" d="M 356 398 L 359 406 L 367 409 L 359 412 L 356 420 L 353 412 L 345 409 L 353 406 Z"/>
+        </g>
+
+        <!-- Distant snow hills -->
+        <path d="M -40 806 C 70 748 170 770 270 798 C 370 826 480 744 640 786 L 640 1060 L -40 1060 Z" fill="url(#hillBack)"/>
+        <path d="M -40 850 C 100 792 220 842 340 820 C 450 800 550 832 640 810 L 640 1060 L -40 1060 Z" fill="url(#hillMid)"/>
+
+        <!-- Tiny cozy village with glowing windows -->
+        <g id="village">
+            <ellipse cx="170" cy="806" rx="120" ry="44" fill="#FFD98A" opacity="0.13"/>
+            <!-- small house on the right -->
+            <g transform="translate(196 782) scale(0.72)">
+                <rect x="22" y="40" width="40" height="40" rx="3" fill="#3a3168"/>
+                <path d="M 14 44 L 42 16 L 70 44 Z" fill="#f5faff"/>
+                <rect x="48" y="18" width="9" height="20" fill="#2b2552"/>
+                <rect x="46" y="15" width="13" height="5" rx="2" fill="#ffffff"/>
+                <rect x="32" y="52" width="11" height="13" rx="2" fill="#FFD166"/>
+                <rect x="47" y="52" width="11" height="13" rx="2" fill="#FFD166"/>
+            </g>
+            <!-- main cottage -->
+            <g transform="translate(92 760)">
+                <rect x="58" y="12" width="11" height="26" rx="1" fill="#33457a"/>
+                <rect x="55" y="8" width="17" height="7" rx="3" fill="#ffffff"/>
+                <circle cx="42" cy="58" r="24" fill="#FFD166" opacity="0.24"/>
+                <rect x="18" y="44" width="60" height="58" rx="4" fill="#2e4277"/>
+                <path d="M 8 50 L 48 6 L 88 50 Z" fill="#f6fbff" stroke="#cfe2f8" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M 20 42 L 48 12 L 76 42 Z" fill="#dcecfb" opacity="0.7"/>
+                <rect x="30" y="60" width="15" height="18" rx="2" fill="#FFD166" stroke="#B47A12" stroke-width="1.5"/>
+                <path d="M 37.5 60 L 37.5 78 M 30 69 L 45 69" stroke="#B47A12" stroke-width="1.5"/>
+                <rect x="52" y="60" width="15" height="18" rx="2" fill="#FFD166" stroke="#B47A12" stroke-width="1.5"/>
+                <path d="M 59.5 60 L 59.5 78 M 52 69 L 67 69" stroke="#B47A12" stroke-width="1.5"/>
+                <rect x="38" y="86" width="16" height="16" rx="2" fill="#8B4A2B"/>
+            </g>
+            <!-- tiny far house on the left -->
+            <g transform="translate(54 792) scale(0.62)">
+                <rect x="18" y="38" width="42" height="42" rx="3" fill="#42346f"/>
+                <path d="M 8 42 L 38 12 L 68 42 Z" fill="#f5faff"/>
+                <rect x="28" y="50" width="12" height="14" rx="2" fill="#FFD166"/>
+                <rect x="46" y="50" width="12" height="14" rx="2" fill="#FFD166"/>
+            </g>
+            <!-- snowy pines framing the scene -->
+            <use href="#pine" transform="translate(96 630) scale(1.03)"/>
+            <use href="#pine" transform="translate(470 696) scale(0.62)"/>
+            <use href="#pine" transform="translate(528 632) scale(0.98)"/>
+        </g>
+
+        <!-- Foreground snowy hills -->
+        <path d="M -40 880 C 100 838 250 886 390 862 C 500 844 570 866 640 852 L 640 1080 L -40 1080 Z" fill="#dfeefc"/>
+        <path d="M -40 922 C 110 880 260 930 400 906 C 510 888 580 910 640 898 L 640 1080 L -40 1080 Z" fill="url(#snowA)"/>
+        <path d="M -40 978 C 120 946 260 990 410 964 C 520 946 590 962 640 954 L 640 1080 L -40 1080 Z" fill="#ffffff"/>
+        <path d="M 80 1012 Q 180 980 290 1008" fill="none" stroke="#d6e9fb" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+        <path d="M 330 1024 Q 430 996 540 1018" fill="none" stroke="#d6e9fb" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    </svg>
+
+    <!-- Smiling moon -->
+    <div id="moon" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+            <defs>
+                <radialGradient id="moonGrad" cx="38%" cy="32%" r="75%">
+                    <stop offset="0%" stop-color="#FFFDE8"/>
+                    <stop offset="55%" stop-color="#FFF3B0"/>
+                    <stop offset="100%" stop-color="#F2D36B"/>
+                </radialGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" fill="url(#moonGrad)" stroke="#E3BE50" stroke-width="3"/>
+            <circle cx="40" cy="42" r="7" fill="#EAD58B" opacity="0.45"/>
+            <circle cx="82" cy="78" r="9" fill="#EAD58B" opacity="0.4"/>
+            <circle cx="76" cy="34" r="4.5" fill="#EAD58B" opacity="0.4"/>
+            <circle cx="38" cy="78" r="4" fill="#EAD58B" opacity="0.35"/>
+            <g class="face-normal" fill="none" stroke="#6B5520" stroke-width="4" stroke-linecap="round">
+                <path d="M 40 58 Q 46 51 52 58"/>
+                <path d="M 68 58 Q 74 51 80 58"/>
+                <path d="M 46 72 Q 60 84 74 72"/>
+            </g>
+            <g class="face-happy">
+                <path d="M 42 72 Q 60 92 78 72 Z" fill="#FFE9A0"/>
+                <g fill="none" stroke="#6B5520" stroke-width="4.5" stroke-linecap="round">
+                    <path d="M 38 60 Q 46 48 54 60"/>
+                    <path d="M 66 60 Q 74 48 82 60"/>
+                    <path d="M 42 72 Q 60 92 78 72"/>
+                </g>
+                <circle cx="36" cy="72" r="5" fill="#FF9AAE" opacity="0.55"/>
+                <circle cx="84" cy="72" r="5" fill="#FF9AAE" opacity="0.55"/>
+            </g>
+        </svg>
+    </div>
+
+    <!-- Shared gradient for the floating bells -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <defs>
+            <radialGradient id="bellGold" cx="35%" cy="28%" r="82%">
+                <stop offset="0%" stop-color="#FFF8BC"/>
+                <stop offset="45%" stop-color="#FFD447"/>
+                <stop offset="100%" stop-color="#DE9612"/>
+            </radialGradient>
+        </defs>
+    </svg>
+
+    <div id="bells" aria-hidden="true"></div>
+
+    <!-- Rudy the reindeer and his gift-laden sleigh -->
+    <div id="rudy" aria-hidden="true">
+        <div id="rudy-bounce">
+            <svg viewBox="0 0 480 360" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="sleighRed" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#F25A63"/>
+                        <stop offset="55%" stop-color="#D92B32"/>
+                        <stop offset="100%" stop-color="#B71C1C"/>
+                    </linearGradient>
+                    <linearGradient id="rBody" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#C97A48"/>
+                        <stop offset="55%" stop-color="#A75C31"/>
+                        <stop offset="100%" stop-color="#8A4825"/>
+                    </linearGradient>
+                    <linearGradient id="rHead" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#C57B4A"/>
+                        <stop offset="100%" stop-color="#9A552F"/>
+                    </linearGradient>
+                    <linearGradient id="rBelly" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#F9E6CD"/>
+                        <stop offset="100%" stop-color="#E7C095"/>
+                    </linearGradient>
+                    <linearGradient id="rMuzzle" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#F8DEC0"/>
+                        <stop offset="100%" stop-color="#E4B98A"/>
+                    </linearGradient>
+                    <radialGradient id="noseGrad" cx="35%" cy="30%" r="78%">
+                        <stop offset="0%" stop-color="#FFA0A0"/>
+                        <stop offset="45%" stop-color="#FF3B3B"/>
+                        <stop offset="100%" stop-color="#D51B1B"/>
+                    </radialGradient>
+                    <radialGradient id="noseGlowGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#FF6B6B" stop-opacity="0.85"/>
+                        <stop offset="55%" stop-color="#FF4D4D" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#FF4D4D" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+
+                <!-- soft shadow on the snow -->
+                <ellipse cx="238" cy="345" rx="214" ry="11" fill="#6f9bcf" opacity="0.24"/>
+
+                <!-- Sleigh -->
+                <g id="sleigh">
+                    <!-- gold runners -->
+                    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M 32 332 C 32 348 48 352 68 352 L 228 352 C 272 352 296 332 296 304 C 296 288 284 278 270 278 C 260 278 254 286 258 295 C 261 302 271 302 274 295" stroke="#8A5A12" stroke-width="11"/>
+                        <path d="M 32 332 C 32 348 48 352 68 352 L 228 352 C 272 352 296 332 296 304 C 296 288 284 278 270 278 C 260 278 254 286 258 295 C 261 302 271 302 274 295" stroke="#F6C445" stroke-width="6"/>
+                        <path d="M 82 306 L 80 344" stroke="#8A5A12" stroke-width="10"/>
+                        <path d="M 82 306 L 80 344" stroke="#F6C445" stroke-width="5.5"/>
+                        <path d="M 228 308 L 232 346" stroke="#8A5A12" stroke-width="10"/>
+                        <path d="M 228 308 L 232 346" stroke="#F6C445" stroke-width="5.5"/>
+                    </g>
+
+                    <!-- tall curled back -->
+                    <path d="M 76 272 C 44 272 26 240 32 204 C 37 178 58 162 79 167 C 98 171 104 191 93 204 C 84 214 67 207 69 193 C 58 207 58 230 78 240 Z" fill="url(#sleighRed)" stroke="#8E1B1B" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 44 210 C 48 188 62 178 77 179" fill="none" stroke="#F6C445" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/>
+
+                    <!-- presents pop into the sleigh one bell at a time -->
+                    <g id="giftLayer">
+                        <g class="gift" id="gift1">
+                            <g transform="rotate(-7 91 244)">
+                                <rect x="68" y="184" width="46" height="62" rx="5" fill="#3F7CFF" stroke="#1E4FB8" stroke-width="3"/>
+                                <rect x="85" y="184" width="13" height="62" fill="#FFD447"/>
+                                <rect x="68" y="206" width="46" height="12" fill="#FFD447"/>
+                                <path d="M 92 184 C 80 168 64 172 68 183 C 71 191 84 189 92 184 Z" fill="#FFD447" stroke="#B47A12" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M 92 184 C 104 168 120 172 116 183 C 113 191 100 189 92 184 Z" fill="#FFD447" stroke="#B47A12" stroke-width="2.5" stroke-linejoin="round"/>
+                                <circle cx="92" cy="184" r="6" fill="#FFE08A" stroke="#B47A12" stroke-width="2.5"/>
+                            </g>
+                        </g>
+                        <g class="gift" id="gift2">
+                            <g transform="rotate(3 140 242)">
+                                <rect x="112" y="156" width="56" height="88" rx="6" fill="#2FA866" stroke="#1B6B3E" stroke-width="3"/>
+                                <rect x="133" y="156" width="14" height="88" fill="#FF6B6B"/>
+                                <rect x="112" y="186" width="56" height="13" fill="#FF6B6B"/>
+                                <circle cx="124" cy="170" r="3.2" fill="#A7F3C4" opacity="0.85"/>
+                                <circle cx="158" cy="172" r="3.2" fill="#A7F3C4" opacity="0.85"/>
+                                <circle cx="124" cy="216" r="3.2" fill="#A7F3C4" opacity="0.85"/>
+                                <circle cx="158" cy="228" r="3.2" fill="#A7F3C4" opacity="0.85"/>
+                                <path d="M 140 156 C 126 138 108 144 114 154 C 118 162 132 160 140 156 Z" fill="#FF6B6B" stroke="#9B1B1B" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M 140 156 C 154 138 172 144 166 154 C 162 162 148 160 140 156 Z" fill="#FF6B6B" stroke="#9B1B1B" stroke-width="2.5" stroke-linejoin="round"/>
+                                <circle cx="140" cy="156" r="6.5" fill="#FF8A8A" stroke="#9B1B1B" stroke-width="2.5"/>
+                            </g>
+                        </g>
+                        <g class="gift" id="gift3">
+                            <g transform="rotate(5 183 246)">
+                                <rect x="160" y="188" width="46" height="60" rx="5" fill="#E63946" stroke="#9B1B1B" stroke-width="3"/>
+                                <rect x="178" y="188" width="13" height="60" fill="#FFD447"/>
+                                <rect x="160" y="208" width="46" height="12" fill="#FFD447"/>
+                                <circle cx="170" cy="232" r="3" fill="#FFD9C0" opacity="0.8"/>
+                                <circle cx="196" cy="231" r="3" fill="#FFD9C0" opacity="0.8"/>
+                                <path d="M 184 188 C 172 172 156 176 160 187 C 163 195 176 193 184 188 Z" fill="#FFD447" stroke="#B47A12" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M 184 188 C 196 172 212 176 208 187 C 205 195 192 193 184 188 Z" fill="#FFD447" stroke="#B47A12" stroke-width="2.5" stroke-linejoin="round"/>
+                                <circle cx="184" cy="188" r="6" fill="#FFE08A" stroke="#B47A12" stroke-width="2.5"/>
+                            </g>
+                        </g>
+                        <g class="gift" id="gift4">
+                            <g transform="rotate(-5 219 244)">
+                                <rect x="196" y="166" width="46" height="82" rx="5" fill="#8B5CF6" stroke="#5B33C4" stroke-width="3"/>
+                                <rect x="213" y="166" width="13" height="82" fill="#FF8FB3"/>
+                                <rect x="196" y="192" width="46" height="12" fill="#FF8FB3"/>
+                                <circle cx="205" cy="176" r="3" fill="#FFE1EC" opacity="0.85"/>
+                                <circle cx="233" cy="222" r="3" fill="#FFE1EC" opacity="0.85"/>
+                                <path d="M 220 166 C 208 150 192 154 196 165 C 199 173 212 171 220 166 Z" fill="#FF8FB3" stroke="#B0446C" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M 220 166 C 232 150 248 154 244 165 C 241 173 228 171 220 166 Z" fill="#FF8FB3" stroke="#B0446C" stroke-width="2.5" stroke-linejoin="round"/>
+                                <circle cx="220" cy="166" r="6" fill="#FFB3CD" stroke="#B0446C" stroke-width="2.5"/>
+                            </g>
+                        </g>
+                        <g class="gift" id="gift5">
+                            <g transform="rotate(4 159 248)">
+                                <rect x="134" y="198" width="50" height="52" rx="5" fill="#FFC63D" stroke="#B47A12" stroke-width="3"/>
+                                <rect x="153" y="198" width="13" height="52" fill="#E63946"/>
+                                <rect x="134" y="216" width="50" height="12" fill="#E63946"/>
+                                <circle cx="144" cy="236" r="3" fill="#FFFFFF" opacity="0.75"/>
+                                <circle cx="176" cy="236" r="3" fill="#FFFFFF" opacity="0.75"/>
+                                <path d="M 160 198 C 148 182 132 186 136 197 C 139 205 152 203 160 198 Z" fill="#E63946" stroke="#9B1B1B" stroke-width="2.5" stroke-linejoin="round"/>
+                                <path d="M 160 198 C 172 182 188 186 184 197 C 181 205 168 203 160 198 Z" fill="#E63946" stroke="#9B1B1B" stroke-width="2.5" stroke-linejoin="round"/>
+                                <circle cx="160" cy="198" r="6" fill="#FF8080" stroke="#9B1B1B" stroke-width="2.5"/>
+                            </g>
+                        </g>
+                    </g>
+
+                    <!-- red sleigh tub -->
+                    <path d="M 68 236 L 246 236 C 264 236 275 251 271 268 L 261 301 C 256 318 243 327 225 327 L 100 327 C 80 327 66 315 62 296 L 56 262 C 53 246 58 236 68 236 Z" fill="url(#sleighRed)" stroke="#8E1B1B" stroke-width="4"/>
+                    <path d="M 66 241 L 248 241" fill="none" stroke="#8A5A12" stroke-width="9" stroke-linecap="round"/>
+                    <path d="M 66 241 L 248 241" fill="none" stroke="#F8CC5A" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M 69 310 C 112 325 196 326 252 304" fill="none" stroke="#F6C445" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M 62 286 C 66 302 80 314 98 318" fill="none" stroke="#F6C445" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+                    <path d="M 106 278 C 120 258 148 258 162 278 C 176 298 204 298 218 278" fill="none" stroke="#F6C445" stroke-width="4.5" stroke-linecap="round"/>
+                    <circle cx="162" cy="278" r="5" fill="#FFE08A"/>
+                    <circle cx="106" cy="278" r="4" fill="#FFE08A"/>
+                    <circle cx="218" cy="278" r="4" fill="#FFE08A"/>
+
+                    <!-- curled front -->
+                    <path d="M 263 250 C 288 246 301 225 295 203 C 291 188 277 183 267 192 C 258 199 262 212 272 213 C 280 214 284 206 279 201 C 287 209 282 227 260 233 Z" fill="url(#sleighRed)" stroke="#8E1B1B" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M 276 205 C 281 216 281 226 272 234" fill="none" stroke="#F6C445" stroke-width="3.5" stroke-linecap="round"/>
+                </g>
+
+                <!-- golden rein from sleigh to harness -->
+                <path d="M 282 226 C 320 210 366 200 410 204" fill="none" stroke="#8A5A12" stroke-width="5" stroke-linecap="round"/>
+                <path d="M 282 226 C 320 210 366 200 410 204" fill="none" stroke="#FFD76A" stroke-width="2.5" stroke-linecap="round"/>
+
+                <!-- Reindeer -->
+                <g id="reindeer">
+                    <!-- far legs -->
+                    <path d="M 316 252 C 312 278 310 304 311 332 L 330 332 C 328 304 330 278 334 252 Z" fill="#7C4424" stroke="#6A381C" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 382 252 C 380 278 380 304 383 332 L 402 332 C 398 304 398 278 402 252 Z" fill="#7C4424" stroke="#6A381C" stroke-width="3"/>
+                    <rect x="309" y="326" width="23" height="13" rx="6" fill="#3F2A1E"/>
+                    <rect x="381" y="326" width="23" height="13" rx="6" fill="#3F2A1E"/>
+                    <!-- near legs -->
+                    <path d="M 332 262 C 330 288 331 312 334 336 L 354 336 C 352 310 352 286 354 262 Z" fill="url(#rBody)" stroke="#7C4424" stroke-width="3.5" stroke-linejoin="round"/>
+                    <path d="M 394 260 C 392 286 393 312 397 336 L 417 336 C 413 310 413 286 415 260 Z" fill="url(#rBody)" stroke="#7C4424" stroke-width="3.5" stroke-linejoin="round"/>
+                    <rect x="332" y="330" width="24" height="13" rx="6" fill="#3F2A1E"/>
+                    <rect x="395" y="330" width="24" height="13" rx="6" fill="#3F2A1E"/>
+                    <!-- fluffy tail -->
+                    <g id="tail">
+                        <ellipse cx="296" cy="220" rx="15" ry="19" transform="rotate(-22 296 220)" fill="#F4D6B4" stroke="#8B4A27" stroke-width="3.5"/>
+                        <path d="M 301 208 Q 296 220 301 230" fill="none" stroke="#E4BD93" stroke-width="3" stroke-linecap="round"/>
+                    </g>
+                    <!-- body -->
+                    <ellipse cx="350" cy="232" rx="57" ry="45" fill="url(#rBody)" stroke="#7C4424" stroke-width="3.5"/>
+                    <ellipse cx="358" cy="246" rx="34" ry="26" fill="url(#rBelly)" opacity="0.95"/>
+                    <ellipse cx="326" cy="206" rx="11" ry="7" transform="rotate(-18 326 206)" fill="#C97E4D" opacity="0.6"/>
+                    <circle cx="344" cy="212" r="5" fill="#C97E4D" opacity="0.55"/>
+                    <circle cx="366" cy="201" r="4" fill="#C97E4D" opacity="0.5"/>
+                    <!-- red harness collar with bell -->
+                    <path d="M 380 190 C 388 210 408 218 430 202 L 432 218 C 408 236 382 224 370 202 Z" fill="#E63946" stroke="#9B1B1B" stroke-width="3.5" stroke-linejoin="round"/>
+                    <path d="M 377 199 C 388 216 408 222 427 210" fill="none" stroke="#FFD76A" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="397" cy="234" r="10" fill="url(#bellGold)" stroke="#8A5A12" stroke-width="3"/>
+                    <path d="M 391 236 Q 397 240 403 236" fill="none" stroke="#8A5A12" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="397" cy="243" r="3" fill="#F6C445" stroke="#8A5A12" stroke-width="1.5"/>
+
+                    <!-- head -->
+                    <g id="rudy-head">
+                        <!-- antlers -->
+                        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <g stroke="#8A5A2B">
+                                <path d="M 402 122 C 396 100 374 86 374 50" stroke-width="15"/>
+                                <path d="M 390 96 C 374 88 360 76 354 56" stroke-width="13"/>
+                                <path d="M 380 76 C 384 62 382 46 390 34" stroke-width="12"/>
+                                <path d="M 375 62 C 364 56 354 44 350 32" stroke-width="12"/>
+                                <path d="M 434 120 C 442 96 468 84 470 46" stroke-width="15"/>
+                                <path d="M 442 94 C 460 86 476 74 484 54" stroke-width="13"/>
+                                <path d="M 458 72 C 452 58 456 44 448 30" stroke-width="12"/>
+                                <path d="M 465 58 C 478 52 488 42 492 30" stroke-width="12"/>
+                            </g>
+                            <g stroke="#F0C987">
+                                <path d="M 402 122 C 396 100 374 86 374 50" stroke-width="8.5"/>
+                                <path d="M 390 96 C 374 88 360 76 354 56" stroke-width="7"/>
+                                <path d="M 380 76 C 384 62 382 46 390 34" stroke-width="6.5"/>
+                                <path d="M 375 62 C 364 56 354 44 350 32" stroke-width="6.5"/>
+                                <path d="M 434 120 C 442 96 468 84 470 46" stroke-width="8.5"/>
+                                <path d="M 442 94 C 460 86 476 74 484 54" stroke-width="7"/>
+                                <path d="M 458 72 C 452 58 456 44 448 30" stroke-width="6.5"/>
+                                <path d="M 465 58 C 478 52 488 42 492 30" stroke-width="6.5"/>
+                            </g>
+                        </g>
+                        <!-- ears -->
+                        <g transform="rotate(-38 388 132)">
+                            <ellipse cx="386" cy="120" rx="10" ry="22" fill="#A85F35" stroke="#7C4424" stroke-width="3"/>
+                            <ellipse cx="386" cy="122" rx="4.5" ry="13" fill="#F3B7B7"/>
+                        </g>
+                        <g transform="rotate(28 450 128)">
+                            <ellipse cx="452" cy="118" rx="10" ry="21" fill="#A85F35" stroke="#7C4424" stroke-width="3"/>
+                            <ellipse cx="452" cy="120" rx="4.5" ry="12" fill="#F3B7B7"/>
+                        </g>
+                        <!-- face -->
+                        <ellipse cx="420" cy="152" rx="38" ry="33" fill="url(#rHead)" stroke="#7C4424" stroke-width="3.5"/>
+                        <path d="M 406 122 Q 412 108 420 122 Q 426 110 433 122" fill="none" stroke="#7C4424" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="449" cy="165" rx="25" ry="19" fill="url(#rMuzzle)" stroke="#7C4424" stroke-width="3.5"/>
+                        <!-- glowing red nose -->
+                        <circle id="noseGlow" cx="471" cy="160" r="25" fill="url(#noseGlowGrad)"/>
+                        <circle cx="471" cy="160" r="10.5" fill="url(#noseGrad)" stroke="#B91C1C" stroke-width="2.5"/>
+                        <circle cx="467.5" cy="156.5" r="3.2" fill="#FFFFFF" opacity="0.82"/>
+                        <path d="M 451 179 Q 458 186 466 179" fill="none" stroke="#7C4424" stroke-width="2.8" stroke-linecap="round"/>
+                        <!-- bright eyes -->
+                        <g id="eyes">
+                            <circle cx="424" cy="144" r="9" fill="#FFFFFF" stroke="#7C4424" stroke-width="2.5"/>
+                            <circle cx="427" cy="145" r="5" fill="#2E2018"/>
+                            <circle cx="425.5" cy="143" r="1.7" fill="#FFFFFF"/>
+                            <circle cx="445" cy="140" r="7.5" fill="#FFFFFF" stroke="#7C4424" stroke-width="2.3"/>
+                            <circle cx="447.5" cy="141" r="4.2" fill="#2E2018"/>
+                            <circle cx="446.2" cy="139.2" r="1.4" fill="#FFFFFF"/>
+                        </g>
+                        <ellipse cx="411" cy="166" rx="8" ry="5" fill="#FF8FA3" opacity="0.55"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <div id="fx" aria-hidden="true"></div>
+    <div id="snow" aria-hidden="true"></div>
+
+    <script>
+        // Block iOS swipe-back navigation
+        history.pushState(null, '', location.href);
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => {
+            history.pushState(null, '', location.href);
+        });
+
+        // --- Hold-to-exit button (always above game content) ---
+        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        let holdTimer = 0, holdStart = 0, holding = false, exiting = false;
+        const startHold = e => {
+            e.stopPropagation();
+            if (e.cancelable) e.preventDefault();
+            if (exiting || holding) return;
+            holding = true;
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        };
+        const updateHold = () => {
+            const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
+            exitFill.style.height = pct + '%';
+            if (pct >= 100) {
+                exiting = true;
+                window.location.href = '../index.html';
+            } else {
+                holdTimer = requestAnimationFrame(updateHold);
+            }
+        };
+        const cancelHold = e => {
+            e.stopPropagation();
+            holding = false;
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        };
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+        document.addEventListener('contextmenu', e => e.preventDefault());
+
+        // --- Audio (created/unlocked on first tap) ---
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                audioCtx = new AC();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            return audioCtx;
+        }
+        function tone(freq, dur, type, vol, delay) {
+            if (!ensureAudio()) return;
+            const t = audioCtx.currentTime + (delay || 0);
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(t);
+            osc.stop(t + dur + 0.03);
+        }
+        const chimeSound = () => {
+            tone(659.25, 0.26, 'triangle', 0.1);
+            [1318.5, 1568, 1760].forEach((f, i) => tone(f, 0.28, 'sine', 0.17, i * 0.045));
+        };
+        const sparkleTone = () => { tone(760 + Math.random() * 600, 0.16, 'sine', 0.1); };
+        const boopSound = () => {
+            tone(520, 0.08, 'sine', 0.22);
+            tone(780, 0.12, 'triangle', 0.17, 0.07);
+            tone(1040, 0.14, 'sine', 0.11, 0.14);
+        };
+        const sleighJingle = () => {
+            tone(392, 0.1, 'sine', 0.15);
+            [1568, 1976, 1568, 2349].forEach((f, i) => tone(f, 0.12, 'triangle', 0.1, i * 0.055));
+        };
+        const moonSound = () => {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.3, 'sine', 0.13, i * 0.09));
+        };
+        const fanfare = () => {
+            [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568, 2093].forEach((f, i) =>
+                tone(f, 0.34, i % 2 ? 'triangle' : 'sine', 0.15, i * 0.11));
+            [261.63, 392, 523.25].forEach((f, i) => tone(f, 0.55, 'triangle', 0.085, i * 0.22));
+            for (let i = 0; i < 8; i++) tone(1568 + (i % 3) * 262, 0.16, 'triangle', 0.055, 0.8 + i * 0.075);
+        };
+
+        // --- Twinkling stars + drifting snow ---
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        const starLayer = document.getElementById('starLayer');
+        for (let i = 0; i < 44; i++) {
+            const x = 20 + Math.random() * 560, y = 28 + Math.random() * 520;
+            if (x > 360 && x < 560 && y < 260) continue; // keep the moon area clear
+            const c = document.createElementNS(SVG_NS, 'circle');
+            c.setAttribute('cx', x.toFixed(1));
+            c.setAttribute('cy', y.toFixed(1));
+            c.setAttribute('r', (0.9 + Math.random() * 1.8).toFixed(2));
+            c.setAttribute('fill', Math.random() < 0.3 ? '#FFF2B8' : '#FFFFFF');
+            c.setAttribute('class', 'star');
+            c.style.animationDuration = (1.8 + Math.random() * 2.6).toFixed(2) + 's';
+            c.style.animationDelay = (-Math.random() * 4).toFixed(2) + 's';
+            starLayer.appendChild(c);
+        }
+
+        const snowLayer = document.getElementById('snow');
+        for (let i = 0; i < 30; i++) {
+            const f = document.createElement('div');
+            const crystal = i < 6;
+            const size = crystal ? 12 + Math.random() * 8 : 3 + Math.random() * 6;
+            f.className = 'flake' + (crystal ? ' crystal' : '');
+            f.style.left = (Math.random() * 100).toFixed(1) + 'vw';
+            if (crystal) {
+                f.textContent = '❄';
+                f.style.fontSize = size.toFixed(1) + 'px';
+            } else {
+                f.style.width = size.toFixed(1) + 'px';
+                f.style.height = size.toFixed(1) + 'px';
+            }
+            f.style.opacity = (crystal ? 0.5 + Math.random() * 0.35 : 0.45 + Math.random() * 0.45).toFixed(2);
+            const dur = 8 + Math.random() * 10;
+            f.style.animationDuration = dur.toFixed(2) + 's';
+            f.style.animationDelay = (-Math.random() * dur).toFixed(2) + 's';
+            f.style.setProperty('--drift', (Math.random() * 100 - 50).toFixed(0) + 'px');
+            snowLayer.appendChild(f);
+        }
+
+        // --- DOM references ---
+        const fx = document.getElementById('fx');
+        const rudyEl = document.getElementById('rudy');
+        const moonEl = document.getElementById('moon');
+        const pipEls = [...document.querySelectorAll('#pips span')];
+        const giftEls = [...document.querySelectorAll('#giftLayer .gift')];
+        const bellsLayer = document.getElementById('bells');
+
+        // --- Floating bells ---
+        const BELL_SLOTS = [
+            { left: 19, top: 28 },
+            { left: 50, top: 23 },
+            { left: 81, top: 30 },
+            { left: 27, top: 45 },
+            { left: 73, top: 45 }
+        ];
+        const BELL_SVG = `<svg viewBox="0 0 100 100">
+            <path d="M 50 27 C 33 27 25 40 25 54 L 22 67 C 20 74 24 79 31 79 L 69 79 C 76 79 80 74 78 67 L 75 54 C 75 40 67 27 50 27 Z" fill="url(#bellGold)" stroke="#A96C09" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="50" cy="22" r="8" fill="none" stroke="#A96C09" stroke-width="7"/>
+            <circle cx="50" cy="22" r="8" fill="none" stroke="#FFD447" stroke-width="3.5"/>
+            <circle cx="50" cy="87" r="8" fill="#FFD447" stroke="#A96C09" stroke-width="4"/>
+            <path d="M 35 44 C 37 37 42 33 48 32" fill="none" stroke="#FFFAD6" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
+            <path d="M 30 69 Q 50 75 70 69" fill="none" stroke="#C07C0D" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+            <g fill="#E63946" stroke="#9B1B1B" stroke-width="2.5" stroke-linejoin="round">
+                <path d="M 50 21 C 39 8 24 11 27 21 C 29 28 42 27 50 21 Z"/>
+                <path d="M 50 21 C 61 8 76 11 73 21 C 71 28 58 27 50 21 Z"/>
+            </g>
+            <circle cx="50" cy="21" r="5" fill="#FF6B6B" stroke="#9B1B1B" stroke-width="2"/>
+        </svg>`;
+        const bells = BELL_SLOTS.map(slot => {
+            const el = document.createElement('div');
+            el.className = 'bell';
+            el.style.left = slot.left + '%';
+            el.style.top = slot.top + '%';
+            const inner = document.createElement('div');
+            inner.className = 'bell-inner';
+            inner.innerHTML = BELL_SVG;
+            inner.style.setProperty('--bob-dur', (2.3 + Math.random() * 0.9).toFixed(2) + 's');
+            inner.style.setProperty('--bob-delay', (-Math.random() * 2.5).toFixed(2) + 's');
+            el.appendChild(inner);
+            bellsLayer.appendChild(el);
+            return { el, inner, busy: false };
+        });
+
+        // --- Game state ---
+        let collected = 0;
+        let celebrating = false;
+        let celebrationTimer = null;
+        let celebrationToken = 0;
+        const emojiSize = () => Math.max(34, Math.min(64, window.innerWidth * 0.13));
+
+        function setPips() {
+            pipEls.forEach((p, i) => {
+                if (i < collected) {
+                    if (!p.classList.contains('on')) {
+                        p.classList.remove('on');
+                        void p.offsetWidth;
+                        p.classList.add('on');
+                    }
+                } else {
+                    p.classList.remove('on');
+                }
+            });
+        }
+
+        function sleighDropPoint() {
+            const r = rudyEl.getBoundingClientRect();
+            return { x: r.left + r.width * 0.3, y: r.top + r.height * 0.6 };
+        }
+        function nosePoint() {
+            const r = rudyEl.getBoundingClientRect();
+            return { x: r.left + r.width * 0.975, y: r.top + r.height * 0.44 };
+        }
+
+        // --- Sparkles, confetti, floating surprises, star trail ---
+        const SPARK_COLORS = ['#FFD447', '#FFFFFF', '#9BE7FF', '#FFB3C7', '#FFE9A8'];
+        const CONFETTI_COLORS = ['#FFD447', '#FF595E', '#8AC926', '#5BC0EB', '#B388FF', '#FF8FB3', '#FFFFFF'];
+
+        function burstSparkles(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                const star = Math.random() < 0.3;
+                el.className = 'spark' + (star ? ' star' : '');
+                const size = star ? 11 + Math.random() * 9 : 4 + Math.random() * 6;
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.marginLeft = (-size / 2) + 'px';
+                el.style.marginTop = (-size / 2) + 'px';
+                if (star) {
+                    el.textContent = Math.random() < 0.5 ? '✦' : '★';
+                    el.style.fontSize = size + 'px';
+                    el.style.color = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+                } else {
+                    el.style.width = size + 'px';
+                    el.style.height = size + 'px';
+                    el.style.background = SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)];
+                }
+                fx.appendChild(el);
+                const angle = Math.random() * Math.PI * 2;
+                const dist = 26 + Math.random() * 68;
+                el.animate([
+                    { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(${(Math.cos(angle) * dist).toFixed(1)}px, ${(Math.sin(angle) * dist).toFixed(1)}px) scale(0.2) rotate(${(Math.random() * 180 - 90).toFixed(0)}deg)`, opacity: 0 }
+                ], { duration: 520 + Math.random() * 380, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)' }).onfinish = () => el.remove();
+            }
+        }
+
+        function burstConfetti(x, y, count) {
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti';
+                const w = 7 + Math.random() * 8, h = w * (0.45 + Math.random() * 0.9);
+                el.style.width = w + 'px';
+                el.style.height = h + 'px';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.marginLeft = (-w / 2) + 'px';
+                el.style.marginTop = (-h / 2) + 'px';
+                el.style.background = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+                el.style.borderRadius = Math.random() < 0.35 ? '50%' : '2px';
+                fx.appendChild(el);
+                const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.7;
+                const dist = 70 + Math.random() * 180;
+                const dx = Math.cos(angle) * dist, dy = Math.sin(angle) * dist;
+                const rot = (Math.random() * 720 - 360).toFixed(0);
+                el.animate([
+                    { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1 },
+                    { transform: `translate(${(dx * 0.6).toFixed(1)}px, ${(dy * 0.6 - 20).toFixed(1)}px) rotate(${(rot * 0.6).toFixed(0)}deg) scale(1)`, opacity: 1, offset: 0.55 },
+                    { transform: `translate(${dx.toFixed(1)}px, ${(dy + 110).toFixed(1)}px) rotate(${rot}deg) scale(0.4)`, opacity: 0 }
+                ], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(0.15, 0.65, 0.3, 1)' }).onfinish = () => el.remove();
+            }
+        }
+
+        function floatEmoji(char, x, y, delay, size) {
+            const el = document.createElement('div');
+            el.className = 'float-emoji';
+            el.textContent = char;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.fontSize = (size || 44) + 'px';
+            fx.appendChild(el);
+            const dx = (Math.random() - 0.5) * 90, dy = -(90 + Math.random() * 150);
+            const rot = (Math.random() * 40 - 20).toFixed(1);
+            const anim = el.animate([
+                { transform: 'translate(-50%, -50%) translate(0px, 0px) scale(0.2) rotate(0deg)', opacity: 0 },
+                { transform: `translate(-50%, -50%) translate(${(dx * 0.35).toFixed(1)}px, ${(dy * 0.35).toFixed(1)}px) scale(1.18) rotate(${(rot * 0.4).toFixed(1)}deg)`, opacity: 1, offset: 0.22 },
+                { transform: `translate(-50%, -50%) translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1) rotate(${rot}deg)`, opacity: 0 }
+            ], { duration: 1600 + Math.random() * 450, delay: delay || 0, easing: 'ease-out', fill: 'both' });
+            anim.onfinish = () => el.remove();
+        }
+
+        function spawnTrail(x, y) {
+            const el = document.createElement('div');
+            el.className = 'trail';
+            el.textContent = Math.random() < 0.3 ? '★' : '✦';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.fontSize = (11 + Math.random() * 15).toFixed(1) + 'px';
+            el.style.color = Math.random() < 0.35 ? '#FFFFFF' : '#FFD86B';
+            fx.appendChild(el);
+            el.animate([
+                { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: `translate(-50%, -50%) translate(${(Math.random() * 20 - 10).toFixed(1)}px, ${(14 + Math.random() * 16).toFixed(1)}px) scale(0.2) rotate(${(Math.random() * 160 - 80).toFixed(0)}deg)`, opacity: 0 }
+            ], { duration: 650 + Math.random() * 350, easing: 'ease-out' }).onfinish = () => el.remove();
+        }
+
+        // --- Bell taps ---
+        function tapBell(bell, tx, ty) {
+            if (celebrating) {
+                ensureAudio();
+                sparkleTone();
+                burstSparkles(tx, ty, 6);
+                return;
+            }
+            const br = bell.el.getBoundingClientRect();
+            const bx = br.left + br.width / 2, by = br.top + br.height / 2;
+            if (bell.busy) {
+                burstSparkles(bx, by, 4);
+                return;
+            }
+            bell.busy = true;
+            const drop = sleighDropPoint();
+            bell.inner.classList.remove('ring', 'pop', 'fly');
+            void bell.inner.getBoundingClientRect();
+            bell.inner.style.setProperty('--fly-x', (drop.x - bx).toFixed(1) + 'px');
+            bell.inner.style.setProperty('--fly-y', (drop.y - by).toFixed(1) + 'px');
+            bell.inner.classList.add('fly');
+            ensureAudio();
+            chimeSound();
+            burstSparkles(bx, by, 12);
+
+            collected++;
+            const giftIndex = collected - 1;
+            setPips();
+
+            setTimeout(() => {
+                const g = giftEls[giftIndex];
+                if (g) {
+                    g.classList.remove('show');
+                    void g.getBoundingClientRect();
+                    g.classList.add('show');
+                }
+                rudyEl.classList.remove('boop', 'hop');
+                void rudyEl.offsetWidth;
+                rudyEl.classList.add('boop', 'hop');
+                setTimeout(() => rudyEl.classList.remove('boop', 'hop'), 560);
+                const d = sleighDropPoint();
+                burstSparkles(d.x, d.y, 8);
+            }, 470);
+
+            setTimeout(() => {
+                bell.inner.classList.remove('fly');
+                bell.inner.classList.add('pop');
+            }, 560);
+            setTimeout(() => {
+                bell.inner.classList.remove('pop');
+                bell.busy = false;
+            }, 1010);
+
+            if (collected >= 5) {
+                celebrating = true;
+                celebrationTimer = setTimeout(startCelebration, 1050);
+            }
+        }
+
+        // --- Moon tap ---
+        function tapMoon() {
+            ensureAudio();
+            moonSound();
+            const r = moonEl.getBoundingClientRect();
+            moonEl.classList.remove('happy');
+            void moonEl.offsetWidth;
+            moonEl.classList.add('happy');
+            setTimeout(() => moonEl.classList.remove('happy'), 900);
+            burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 14);
+            floatEmoji('🌙', r.left + r.width / 2, r.top + r.height * 0.25, 0, emojiSize() * 0.85);
+        }
+
+        // --- Rudy & sleigh taps ---
+        function tapRudy(tx, ty) {
+            if (celebrating) {
+                ensureAudio();
+                sparkleTone();
+                burstSparkles(tx, ty, 8);
+                return;
+            }
+            const r = rudyEl.getBoundingClientRect();
+            const relX = (tx - r.left) / r.width;
+            if (relX < 0.59) {
+                // sleigh jingle
+                ensureAudio();
+                sleighJingle();
+                rudyEl.classList.remove('sleigh-jingle');
+                void rudyEl.offsetWidth;
+                rudyEl.classList.add('sleigh-jingle');
+                setTimeout(() => rudyEl.classList.remove('sleigh-jingle'), 540);
+                burstSparkles(tx, ty, 9);
+            } else {
+                // Rudy's nose boop
+                ensureAudio();
+                boopSound();
+                rudyEl.classList.remove('boop', 'hop');
+                void rudyEl.offsetWidth;
+                rudyEl.classList.add('boop', 'hop');
+                setTimeout(() => rudyEl.classList.remove('boop', 'hop'), 560);
+                const n = nosePoint();
+                burstSparkles(n.x, n.y, 12);
+                floatEmoji(Math.random() < 0.5 ? '❤️' : '✨', n.x - 6, n.y - 14, 0, emojiSize() * 0.72);
+            }
+        }
+
+        // --- Sky / snow tap ---
+        function tapSky(tx, ty) {
+            ensureAudio();
+            const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+            tone(notes[Math.floor(Math.random() * notes.length)], 0.22, 'sine', 0.11);
+            burstSparkles(tx, ty, 7);
+        }
+
+        // --- Five-bell celebration flight ---
+        function startCelebration() {
+            if (!celebrating) return;
+            rudyEl.classList.remove('hop', 'boop', 'sleigh-jingle');
+            rudyEl.classList.add('fly');
+            ensureAudio();
+            fanfare();
+
+            const r = rudyEl.getBoundingClientRect();
+            const sx = r.left + r.width * 0.3, sy = r.top + r.height * 0.55;
+            burstConfetti(sx, sy, 38);
+            burstSparkles(sx, sy, 22);
+            const es = emojiSize();
+            ['🎁', '⭐', '🔔', '❤️', '✨', '🎁'].forEach((ch, i) =>
+                floatEmoji(ch, sx + (Math.random() * 90 - 45), sy - 20, i * 80, es));
+
+            const token = ++celebrationToken;
+            const w = window.innerWidth, h = window.innerHeight;
+            const flight = rudyEl.animate([
+                { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' },
+                { transform: `translate(${(-0.055 * w).toFixed(1)}px, ${(-0.17 * h).toFixed(1)}px) rotate(-8deg) scale(0.93)`, offset: 0.27 },
+                { transform: `translate(${(0.04 * w).toFixed(1)}px, ${(-0.25 * h).toFixed(1)}px) rotate(6deg) scale(0.96)`, offset: 0.55 },
+                { transform: `translate(${(0.05 * w).toFixed(1)}px, ${(-0.08 * h).toFixed(1)}px) rotate(5deg) scale(0.98)`, offset: 0.8 },
+                { transform: 'translate(0px, 0px) rotate(0deg) scale(1)' }
+            ], { duration: 2800, easing: 'ease-in-out' });
+
+            const trailTimer = setInterval(() => {
+                if (!celebrating) return;
+                const rr = rudyEl.getBoundingClientRect();
+                const px = rr.left + rr.width * (0.62 + Math.random() * 0.2);
+                const py = rr.top + rr.height * (0.34 + Math.random() * 0.25);
+                spawnTrail(px, py);
+                if (Math.random() < 0.35) spawnTrail(px - rr.width * 0.12, py + rr.height * 0.12);
+            }, 65);
+
+            flight.onfinish = () => {
+                clearInterval(trailTimer);
+                finishCelebration(token);
+            };
+            // Failsafe in case the flight animation is interrupted
+            setTimeout(() => {
+                if (celebrating && token === celebrationToken) {
+                    clearInterval(trailTimer);
+                    finishCelebration(token);
+                }
+            }, 3350);
+        }
+
+        function finishCelebration(token) {
+            if (!celebrating || token !== celebrationToken) return;
+            celebrating = false;
+            clearTimeout(celebrationTimer);
+            rudyEl.classList.remove('fly', 'hop', 'boop');
+            giftEls.forEach(g => g.classList.remove('show'));
+            collected = 0;
+            setPips();
+
+            // soft landing sparkle
+            const r = rudyEl.getBoundingClientRect();
+            burstSparkles(r.left + r.width * 0.3, r.top + r.height * 0.86, 10);
+            for (let i = 0; i < 3; i++) {
+                floatEmoji(i === 1 ? '⭐' : '✨', r.left + r.width * (0.68 + Math.random() * 0.2), r.top + r.height * 0.35, i * 100, emojiSize() * 0.65);
+            }
+        }
+
+        // --- Tap routing (generous hit areas for little fingers) ---
+        function handleTap(tx, ty) {
+            for (const b of bells) {
+                const r = b.el.getBoundingClientRect();
+                const pad = 16;
+                if (tx >= r.left - pad && tx <= r.right + pad && ty >= r.top - pad && ty <= r.bottom + pad) {
+                    tapBell(b, tx, ty);
+                    return;
+                }
+            }
+            const mr = moonEl.getBoundingClientRect();
+            if (tx >= mr.left - 10 && tx <= mr.right + 10 && ty >= mr.top - 10 && ty <= mr.bottom + 10) {
+                tapMoon();
+                return;
+            }
+            const rr = rudyEl.getBoundingClientRect();
+            if (tx >= rr.left && tx <= rr.right && ty >= rr.top && ty <= rr.bottom) {
+                tapRudy(tx, ty);
+                return;
+            }
+            tapSky(tx, ty);
+        }
+
+        window.addEventListener('touchstart', e => {
+            if (e.target.closest && e.target.closest('#exitBtn')) return;
+            e.preventDefault();
+            ensureAudio();
+            for (const t of e.changedTouches) handleTap(t.clientX, t.clientY);
+        }, { passive: false });
+
+        window.addEventListener('mousedown', e => {
+            if (e.target.closest && e.target.closest('#exitBtn')) return;
+            ensureAudio();
+            handleTap(e.clientX, e.clientY);
+        });
+
+        // Bells occasionally wiggle to invite a tap
+        setInterval(() => {
+            if (celebrating) return;
+            const free = bells.filter(b => !b.busy);
+            if (!free.length) return;
+            const b = free[Math.floor(Math.random() * free.length)];
+            b.inner.classList.remove('ring');
+            void b.inner.getBoundingClientRect();
+            b.inner.classList.add('ring');
+            setTimeout(() => b.inner.classList.remove('ring'), 660);
+        }, 1900);
+    </script>
+</body>
+</html>
