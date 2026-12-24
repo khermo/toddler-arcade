@@ -16,6 +16,10 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Christmas & Toddler Games:** Special themed interactive fun.
 - **Dino Eggs:** Tap wiggling eggs to pop out happy surprises — every 5 pops, the dino does a celebratory dance!
 - **Build a Snowman:** Tap the hat, scarf, carrot, coal, buttons, and stick arms floating around the snowman to dress him up — with falling snow and a dancing celebration when he's complete!
+- **Fireworks Tap:** Tap anywhere in the night sky to launch rockets that explode into colorful fireworks with booms and sparkles.
+- **Farm Friends:** Tap the wiggling farm animals around the barn — each one bounces and makes its own happy sound.
+- **Rocket Launch:** Tap the rocket to ignite the engines, watch it shake on the pad, then lift off into space with sparks and a happy twinkle.
+- **Flower Garden:** Tap the seed mounds to grow a rainbow of flowers — when all five bloom, butterflies arrive for a celebration!
 
 ## License
 MIT
