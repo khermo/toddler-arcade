@@ -33,10 +33,13 @@
             stroke-dashoffset: 120;
         }
         .petals { opacity: 0; }
-        .petals.bloom > * {
+        .petals.bloom { opacity: 1; }
+        .petals .pop {
             opacity: 0;
-            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
             transform-box: fill-box; transform-origin: center;
+        }
+        .petals.bloom .pop {
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
         @keyframes popIn {
             0%   { opacity: 0; transform: scale(0.1); }
@@ -239,17 +242,25 @@
             petals.setAttribute('class', 'petals');
             for (let i = 0; i < 6; i++) {
                 const angle = (i / 6) * 360;
+                // rotation lives on a wrapper group so the CSS pop animation
+                // (which sets transform) can't override it
+                const rot = document.createElementNS(NS, 'g');
+                rot.setAttribute('transform', `rotate(${angle} 0 -110)`);
+                const pop = document.createElementNS(NS, 'g');
+                pop.setAttribute('class', 'pop');
+                pop.style.animationDelay = (0.45 + i * 0.05) + 's';
                 const petal = document.createElementNS(NS, 'ellipse');
                 petal.setAttribute('cx', 0);
                 petal.setAttribute('cy', -132);
                 petal.setAttribute('rx', 14);
                 petal.setAttribute('ry', 26);
                 petal.setAttribute('fill', color);
-                petal.setAttribute('transform', `rotate(${angle} 0 -110)`);
-                petal.style.animationDelay = (0.45 + i * 0.05) + 's';
-                petals.appendChild(petal);
+                pop.appendChild(petal);
+                rot.appendChild(pop);
+                petals.appendChild(rot);
             }
             const center = document.createElementNS(NS, 'circle');
+            center.setAttribute('class', 'pop');
             center.setAttribute('cx', 0);
             center.setAttribute('cy', -110);
             center.setAttribute('r', 15);
@@ -340,6 +351,20 @@
             butterflyLayer.innerHTML = '';
             moundLayer.querySelectorAll('.mound').forEach(m => delete m.dataset.planted);
         }
+
+        // Blend the page background into the scene edges so tall phone screens
+        // (like the iPhone home-indicator area) show no white bar
+        const EDGE_TOP = '#aee1f9', EDGE_BOTTOM = '#5aa316';
+        function matchEdgeBackground() {
+            const rect = scene.getBoundingClientRect();
+            const vh = window.innerHeight || 1;
+            const topEnd = Math.max(0, Math.min(1, rect.top / vh)) * 100;
+            const botStart = Math.max(0, Math.min(1, rect.bottom / vh)) * 100;
+            document.body.style.background =
+                `linear-gradient(180deg, ${EDGE_TOP} 0%, ${EDGE_TOP} ${topEnd}%, ${EDGE_BOTTOM} ${botStart}%, ${EDGE_BOTTOM} 100%)`;
+        }
+        window.addEventListener('resize', matchEdgeBackground);
+        matchEdgeBackground();
     </script>
 </body>
 </html>

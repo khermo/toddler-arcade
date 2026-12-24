@@ -281,6 +281,20 @@
             }
             requestAnimationFrame(tickStars);
         })();
+
+        // Blend the page background into the scene edges so tall phone screens
+        // (like the iPhone home-indicator area) show no white bar
+        const EDGE_TOP = '#0b1026', EDGE_BOTTOM = '#2e3d2f';
+        function matchEdgeBackground() {
+            const rect = scene.getBoundingClientRect();
+            const vh = window.innerHeight || 1;
+            const topEnd = Math.max(0, Math.min(1, rect.top / vh)) * 100;
+            const botStart = Math.max(0, Math.min(1, rect.bottom / vh)) * 100;
+            document.body.style.background =
+                `linear-gradient(180deg, ${EDGE_TOP} 0%, ${EDGE_TOP} ${topEnd}%, ${EDGE_BOTTOM} ${botStart}%, ${EDGE_BOTTOM} 100%)`;
+        }
+        window.addEventListener('resize', matchEdgeBackground);
+        matchEdgeBackground();
     </script>
 </body>
 </html>
