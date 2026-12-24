@@ -15,6 +15,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Match:** Simple matching games for toddlers.
 - **Christmas & Toddler Games:** Special themed interactive fun.
 - **Dino Eggs:** Tap wiggling eggs to pop out happy surprises — every 5 pops, the dino does a celebratory dance!
+- **Build a Snowman:** Tap the hat, scarf, carrot, coal, buttons, and stick arms floating around the snowman to dress him up — with falling snow and a dancing celebration when he's complete!
 
 ## License
 MIT
