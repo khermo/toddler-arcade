@@ -8,7 +8,9 @@
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background: linear-gradient(180deg, #0b1026, #35508a);
+            /* Solid color (not a gradient): iOS only extends solid colors into
+               the bottom safe area of home-screen web apps */
+            background-color: #2e3d2f;
         }
         svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
         /* Fixed full-screen backdrop: inset:0 covers the entire screen including
@@ -288,19 +290,6 @@
             requestAnimationFrame(tickStars);
         })();
 
-        // Blend the page background into the scene edges so tall phone screens
-        // (like the iPhone home-indicator area) show no white bar
-        const EDGE_TOP = '#0b1026', EDGE_BOTTOM = '#2e3d2f';
-        function matchEdgeBackground() {
-            const rect = scene.getBoundingClientRect();
-            const vh = window.innerHeight || 1;
-            const topEnd = Math.max(0, Math.min(1, rect.top / vh)) * 100;
-            const botStart = Math.max(0, Math.min(1, rect.bottom / vh)) * 100;
-            document.body.style.background =
-                `linear-gradient(180deg, ${EDGE_TOP} 0%, ${EDGE_TOP} ${topEnd}%, ${EDGE_BOTTOM} ${botStart}%, ${EDGE_BOTTOM} 100%)`;
-        }
-        window.addEventListener('resize', matchEdgeBackground);
-        matchEdgeBackground();
     </script>
 </body>
 </html>

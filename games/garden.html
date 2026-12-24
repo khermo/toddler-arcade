@@ -8,7 +8,9 @@
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background: linear-gradient(180deg, #aee1f9, #e8f7ff);
+            /* Solid color (not a gradient): iOS only extends solid colors into
+               the bottom safe area of home-screen web apps */
+            background-color: #5aa316;
         }
         svg { display: block; width: 100%; height: 100%; position: relative; z-index: 1; }
         /* Fixed full-screen backdrop: inset:0 covers the entire screen including
@@ -51,6 +53,7 @@
         }
         .butterfly {
             pointer-events: none;
+            transform-box: fill-box; transform-origin: center;
             animation: floaty 3s ease-in-out infinite alternate;
         }
         @keyframes floaty {
@@ -298,15 +301,17 @@
         }
 
         function makeButterfly(x, y, color, delay) {
+            const outer = document.createElementNS(NS, 'g');
+            outer.setAttribute('transform', `translate(${x}, ${y})`);
             const b = document.createElementNS(NS, 'g');
             b.setAttribute('class', 'butterfly');
-            b.setAttribute('transform', `translate(${x}, ${y})`);
             b.style.animationDelay = delay + 's';
             b.innerHTML = `
                 <ellipse class="wing-l" cx="-10" cy="0" rx="12" ry="8" fill="${color}" opacity="0.95"/>
                 <ellipse class="wing-r" cx="10" cy="0" rx="12" ry="8" fill="${color}" opacity="0.95"/>
                 <rect x="-2.5" y="-9" width="5" height="18" rx="2.5" fill="#5c4033"/>`;
-            butterflyLayer.appendChild(b);
+            outer.appendChild(b);
+            butterflyLayer.appendChild(outer);
         }
 
         function makeButterflies() {
@@ -358,19 +363,6 @@
             moundLayer.querySelectorAll('.mound').forEach(m => delete m.dataset.planted);
         }
 
-        // Blend the page background into the scene edges so tall phone screens
-        // (like the iPhone home-indicator area) show no white bar
-        const EDGE_TOP = '#aee1f9', EDGE_BOTTOM = '#5aa316';
-        function matchEdgeBackground() {
-            const rect = scene.getBoundingClientRect();
-            const vh = window.innerHeight || 1;
-            const topEnd = Math.max(0, Math.min(1, rect.top / vh)) * 100;
-            const botStart = Math.max(0, Math.min(1, rect.bottom / vh)) * 100;
-            document.body.style.background =
-                `linear-gradient(180deg, ${EDGE_TOP} 0%, ${EDGE_TOP} ${topEnd}%, ${EDGE_BOTTOM} ${botStart}%, ${EDGE_BOTTOM} 100%)`;
-        }
-        window.addEventListener('resize', matchEdgeBackground);
-        matchEdgeBackground();
     </script>
 </body>
 </html>

@@ -165,30 +165,43 @@
             osc.start(audioCtx.currentTime + time);
             osc.stop(audioCtx.currentTime + time + dur);
         }
-        // Playful synthesized animal sounds
+        // Delightful, joyous musical toy xylophone/chime jingles for each farm animal
         const sounds = {
             cow() {
-                tone(220, 0, 0.5, 'sawtooth', 0.22, 130);
-                tone(110, 0, 0.55, 'sine', 0.2, 70);
+                // Warm rich low chord (C3, G3, C4)
+                [130.81, 196.00, 261.63].forEach((freq, i) => {
+                    tone(freq, i * 0.05, 0.4, 'triangle', 0.25);
+                });
             },
             pig() {
-                tone(320, 0, 0.1, 'square', 0.15, 520);
-                tone(320, 0.16, 0.1, 'square', 0.15, 520);
+                // Bouncy cute mid chimes (E4, G4, C5)
+                [329.63, 392.00, 523.25].forEach((freq, i) => {
+                    tone(freq, i * 0.06, 0.3, 'sine', 0.22);
+                });
             },
             sheep() {
-                for (let i = 0; i < 7; i++) tone(i % 2 ? 500 : 430, i * 0.07, 0.08, 'sawtooth', 0.12);
+                // Gentle melodic arpeggio (D4, F#4, A4)
+                [293.66, 369.99, 440.00].forEach((freq, i) => {
+                    tone(freq, i * 0.06, 0.35, 'triangle', 0.2);
+                });
             },
             chicken() {
-                tone(950, 0, 0.08, 'triangle', 0.2);
-                tone(1080, 0.11, 0.08, 'triangle', 0.2);
-                tone(950, 0.22, 0.1, 'triangle', 0.2);
+                // Bright playful staccato notes (G4, B4, D5, G5)
+                [392.00, 493.88, 587.33, 783.99].forEach((freq, i) => {
+                    tone(freq, i * 0.05, 0.25, 'sine', 0.2);
+                });
             },
             horse() {
-                for (let i = 0; i < 4; i++) tone(150, i * 0.1, 0.07, 'sine', 0.3, 80);
+                // Galloping joyful chime sequence (C4, E4, G4, C5)
+                [261.63, 329.63, 392.00, 523.25].forEach((freq, i) => {
+                    tone(freq, i * 0.07, 0.3, 'triangle', 0.22);
+                });
             },
             duck() {
-                tone(380, 0, 0.13, 'square', 0.15, 250);
-                tone(380, 0.2, 0.13, 'square', 0.15, 250);
+                // Playful bouncy chord (A3, D4, F4)
+                [220.00, 293.66, 349.23].forEach((freq, i) => {
+                    tone(freq, i * 0.06, 0.3, 'sine', 0.22);
+                });
             }
         };
 
