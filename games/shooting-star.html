@@ -38,8 +38,7 @@
             position: absolute; bottom: 20%; left: 25%; width: 50%; height: 35%;
             border-bottom: 4px solid #4a4530; border-radius: 0 0 50% 50%;
         }
-        #moon.happy { animation: moonBounce 0.8s ease-in-out; }
-        @keyframes moonBounce { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15) rotate(5deg); } }
+        /* The moon stays calm when tapped — no bounce or happy animation */
 
         /* Star container & Stars */
         .star-item {
@@ -150,8 +149,20 @@
             </svg>`;
         }
 
+        // Moon position so stars never spawn on top of the moon face
+        const moonEl = document.getElementById('moon');
+        function moonRect() {
+            return moonEl.getBoundingClientRect();
+        }
+        function overlapsMoon(x, y, size) {
+            const r = moonRect();
+            const pad = 20;
+            return x + size / 2 + pad > r.left && x - size / 2 - pad < r.right &&
+                   y + size / 2 + pad > r.top && y - size / 2 - pad < r.bottom;
+        }
+
         function spawnStar(x, y, isInitial = false) {
-            const size = Math.floor(60 + Math.random() * 40);
+            const size = Math.floor(45 + Math.random() * 25);
             const el = document.createElement('div');
             el.className = 'star-item';
             el.style.width = size + 'px';
@@ -180,11 +191,15 @@
             }
         }
 
-        // Initial background stars
+        // Initial background stars (kept clear of the moon)
         function initStars() {
             for (let i = 0; i < 12; i++) {
-                const x = 50 + Math.random() * (window.innerWidth - 100);
-                const y = 50 + Math.random() * (window.innerHeight * 0.65);
+                let x, y, tries = 0;
+                do {
+                    x = 50 + Math.random() * (window.innerWidth - 100);
+                    y = 50 + Math.random() * (window.innerHeight * 0.65);
+                    tries++;
+                } while (overlapsMoon(x, y, 80) && tries < 30);
                 spawnStar(x, y, true);
             }
         }
@@ -223,9 +238,38 @@
             chimeSound();
             popSound();
 
-            el.remove();
             burstSparkles(startX, startY, 20);
             showSurprise(startX, startY);
+
+            // Star shrinks and zooms off-screen (up and to the side),
+            // leaving a glowing trail behind it
+            const endX = startX - (window.innerWidth * 0.6 + 200);
+            const endY = -200;
+            const angle = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
+            const distance = Math.hypot(endX - startX, endY - startY);
+
+            // Trail: a streak that stretches from the star's start point
+            const trail = document.createElement('div');
+            trail.className = 'shooting-streak';
+            document.body.appendChild(trail);
+            trail.style.left = startX + 'px';
+            trail.style.top = startY + 'px';
+            trail.style.width = '0px';
+            trail.style.height = '5px';
+            trail.style.transform = `rotate(${angle}deg)`;
+            trail.animate([
+                { width: '0px', opacity: 0.9 },
+                { width: distance * 0.8 + 'px', opacity: 0.6, offset: 0.6 },
+                { width: distance * 0.8 + 'px', opacity: 0 }
+            ], { duration: 900, easing: 'ease-out' }).onfinish = () => trail.remove();
+
+            // The star itself zooms off along the trail while shrinking
+            el.style.animation = 'none';
+            el.animate([
+                { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: `translate(${(endX - startX) * 0.5}px, ${(endY - startY) * 0.5}px) scale(0.75) rotate(120deg)`, opacity: 1, offset: 0.5 },
+                { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.1) rotate(360deg)`, opacity: 0.9 }
+            ], { duration: 900, easing: 'ease-in' }).onfinish = () => el.remove();
 
             // Create shooting star streak flying across screen
             const streak = document.createElement('div');
@@ -249,28 +293,30 @@
                 { width: distance + 'px', transform: `translate(${endX - startX}px, ${endY - startY}px) rotate(${angle}deg)`, opacity: 0 }
             ], { duration: 900, easing: 'ease-out' }).onfinish = () => streak.remove();
 
-            // Respawn a new star elsewhere after a moment
+            // Respawn a new star elsewhere after a moment (never over the moon)
             setTimeout(() => {
-                const nx = 60 + Math.random() * (window.innerWidth - 120);
-                const ny = 60 + Math.random() * (window.innerHeight * 0.6);
+                let nx, ny, tries = 0;
+                do {
+                    nx = 60 + Math.random() * (window.innerWidth - 120);
+                    ny = 60 + Math.random() * (window.innerHeight * 0.6);
+                    tries++;
+                } while (overlapsMoon(nx, ny, 90) && tries < 30);
                 spawnStar(nx, ny);
             }, 600);
         }
 
-        // Tap Moon
-        const moon = document.getElementById('moon');
+        // Tap Moon: gentle sparkles and a soft sound only — the moon stays
+        // calm and does not smile, bounce, or pop up an emoji
+        moonEl.style.cursor = 'default';
         function tapMoon(e) {
             if (e) e.stopPropagation();
             ensureAudio();
-            tone(440, 0.15, 'sine', 0.3); tone(880, 0.2, 'sine', 0.3, 0.1);
-            moon.classList.remove('happy'); void moon.offsetWidth; moon.classList.add('happy');
+            tone(440, 0.15, 'sine', 0.25); tone(880, 0.2, 'sine', 0.2, 0.1);
             const r = moon.getBoundingClientRect();
-            burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 15);
-            showSurprise(r.left + r.width / 2, r.top + r.height / 2);
-            setTimeout(() => moon.classList.remove('happy'), 800);
+            burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 10);
         }
-        moon.addEventListener('touchstart', tapMoon, {passive: true});
-        moon.addEventListener('mousedown', tapMoon);
+        moonEl.addEventListener('touchstart', tapMoon, {passive: true});
+        moonEl.addEventListener('mousedown', tapMoon);
 
         // Tap anywhere in the background to create a cute sparkle or quick mini star
         window.addEventListener('touchstart', e => {
