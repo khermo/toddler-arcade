@@ -1,5 +1,5 @@
-# Local agent instructions - keep out of the public repo
-AGENTS.md
+# Personal OpenCode config (models, agents) - each developer keeps their own
+.opencode/
 
 # QA local output
 qa/artifacts/

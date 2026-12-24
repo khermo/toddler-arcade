@@ -121,8 +121,13 @@ The generic harness runs these scenarios for every game spec:
 
 `.github/workflows/qa.yml` installs Python + Chromium and runs
 `python qa/run_qa.py --all` on pushes and pull requests. It uploads failure
-screenshots as a workflow artifact. This enforces the coverage gate in CI: a new
-`games/*.html` without a QA spec fails the build.
+screenshots as a workflow artifact. A new `games/*.html` without a QA spec, or any
+failed check, makes the workflow exit non-zero and shows a red check.
+
+A failed workflow does not by itself undo a push or prevent GitHub Pages from
+publishing when Pages builds directly from `main`. For a hard gate, enable branch
+protection on `main` and require the `Game QA / qa` status check before merging;
+avoid pushing directly to `main` while checks are red.
 
 ## Files
 
