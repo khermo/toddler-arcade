@@ -153,6 +153,11 @@
     </svg>
 
     <script>
+        // Block iOS swipe-back navigation: push an extra history entry and
+        // re-push whenever popstate fires, so swipes never leave the game.
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => history.pushState(null, '', location.href));
+
         // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');

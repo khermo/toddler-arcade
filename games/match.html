@@ -91,6 +91,11 @@
         <div class="choice" id="btn1">🐱</div>
     </div>
 <script>
+        // Block iOS swipe-back navigation: push an extra history entry and
+        // re-push whenever popstate fires, so swipes never leave the game.
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => history.pushState(null, '', location.href));
+
         // 3-Second Toddler-Proof Exit
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');

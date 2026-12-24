@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Color Match</title>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
@@ -88,6 +88,11 @@
     </div>
 
     <script>
+        // Block iOS swipe-back navigation: push an extra history entry and
+        // re-push whenever popstate fires, so swipes never leave the game.
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => history.pushState(null, '', location.href));
+
         // 3-Second Toddler-Proof Exit
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');

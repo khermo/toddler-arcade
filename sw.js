@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toddler-arcade-v18';
+const CACHE_NAME = 'toddler-arcade-v19';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,6 @@ const ASSETS = [
   './games/bubbles.html',
   './games/piano.html',
   './games/match.html',
-  './games/vehicles.html',
   './games/colors.html',
   './games/christmas.html',
   './games/lights.html',
@@ -17,7 +16,6 @@ const ASSETS = [
   './games/snowman.html',
   './games/fireworks.html',
   './games/farm.html',
-  './games/rocket.html',
   './games/garden.html',
   './games/shooting-star.html'
 ];

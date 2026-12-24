@@ -88,15 +88,27 @@
         <!-- Overscan: paints beyond the viewBox so tall phone screens have no empty bands -->
         <rect x="-400" y="-400" width="1400" height="1450" fill="url(#sky)"/>
 
-        <!-- Sun & clouds -->
-        <circle cx="490" cy="150" r="110" fill="url(#sunGlow)"/>
-        <circle cx="490" cy="150" r="52" fill="#ffd166"/>
-        <g fill="#ffffff" opacity="0.9">
-            <ellipse cx="130" cy="140" rx="55" ry="26"/>
-            <ellipse cx="170" cy="125" rx="40" ry="22"/>
-            <ellipse cx="95" cy="125" rx="35" ry="18"/>
-            <ellipse cx="300" cy="230" rx="45" ry="20"/>
-            <ellipse cx="335" cy="218" rx="32" ry="16"/>
+        <!-- Sun & clouds (interactive: tap the sun to spin its rays, tap clouds to puff them) -->
+        <g id="sun" cursor="pointer">
+            <circle cx="490" cy="150" r="110" fill="url(#sunGlow)"/>
+            <g id="sunRays" transform-origin="490 150" stroke="#ffd166" stroke-width="8" stroke-linecap="round">
+                <path d="M490,58 L490,34 M490,242 L490,266 M398,150 L374,150 M582,150 L606,150 M425,85 L408,68 M555,215 L572,232 M425,215 L408,232 M555,85 L572,68"/>
+            </g>
+            <circle cx="490" cy="150" r="52" fill="#ffd166"/>
+            <circle cx="472" cy="140" r="7" fill="#7a5b16"/>
+            <circle cx="508" cy="140" r="7" fill="#7a5b16"/>
+            <path d="M470,163 Q490,178 510,163" stroke="#7a5b16" stroke-width="6" fill="none" stroke-linecap="round"/>
+        </g>
+        <g fill="#ffffff" opacity="0.9" cursor="pointer">
+            <g id="cloud1">
+                <ellipse cx="130" cy="140" rx="55" ry="26"/>
+                <ellipse cx="170" cy="125" rx="40" ry="22"/>
+                <ellipse cx="95" cy="125" rx="35" ry="18"/>
+            </g>
+            <g id="cloud2">
+                <ellipse cx="300" cy="230" rx="45" ry="20"/>
+                <ellipse cx="335" cy="218" rx="32" ry="16"/>
+            </g>
         </g>
 
         <!-- Grass -->
@@ -121,6 +133,11 @@
     </svg>
 
     <script>
+        // Block iOS swipe-back navigation: push an extra history entry and
+        // re-push whenever popstate fires, so swipes never leave the game.
+        history.pushState(null, '', location.href);
+        window.addEventListener('popstate', () => history.pushState(null, '', location.href));
+
         // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');
@@ -183,6 +200,47 @@
         const flowerLayer = document.getElementById('flowers');
         const moundLayer = document.getElementById('mounds');
         const butterflyLayer = document.getElementById('butterflies');
+
+        // --- Interactive sun & clouds ---
+        const sunRays = document.getElementById('sunRays');
+        let sunSpin = 0;
+        const sunTap = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            ensureAudio();
+            sunSpin += 45;
+            sunRays.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+            sunRays.style.transform = `rotate(${sunSpin}deg)`;
+            // happy "twinkle" arpeggio
+            [784, 988, 1319].forEach((n, i) => playTone(n, i * 0.07, 0.25, 'triangle', 0.25));
+        };
+        document.getElementById('sun').addEventListener('touchstart', sunTap, { passive: false });
+        document.getElementById('sun').addEventListener('mousedown', sunTap);
+
+        const puffCloud = (id) => {
+            const cloud = document.getElementById(id);
+            cloud.style.transition = 'transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.45s';
+            cloud.style.transform = 'scale(1.18)';
+            cloud.style.opacity = '0.55';
+            // soft "poof" sound: quick filtered noise-like blip via low triangle
+            playTone(196, 0, 0.3, 'triangle', 0.2);
+            playTone(262, 0.05, 0.25, 'sine', 0.15);
+            setTimeout(() => {
+                cloud.style.transform = 'scale(1)';
+                cloud.style.opacity = '0.9';
+            }, 450);
+        };
+        ['cloud1', 'cloud2'].forEach((id) => {
+            const cloud = document.getElementById(id);
+            const tap = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                ensureAudio();
+                puffCloud(id);
+            };
+            cloud.addEventListener('touchstart', tap, { passive: false });
+            cloud.addEventListener('mousedown', tap);
+        });
 
         const moundPositions = [
             { x: 90,  y: 880 }, { x: 195, y: 830 }, { x: 300, y: 880 },
