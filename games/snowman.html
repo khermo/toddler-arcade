@@ -2,11 +2,14 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Build a Snowman</title>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #7ec8e3; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: linear-gradient(180deg, #aee1f9, #e8f7ff);
+        }
         svg { display: block; width: 100%; height: 100%; }
         #exitBtn {
             position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
@@ -32,7 +35,7 @@
             0%   { opacity: 0; transform: scale(0.1); }
             100% { opacity: 1; transform: scale(1); }
         }
-        #snowman.celebrate { animation: dance 0.5s ease-in-out infinite; transform-origin: 500px 470px; }
+        #snowman.celebrate { animation: dance 0.5s ease-in-out infinite; transform-origin: 300px 790px; }
         @keyframes dance {
             0%, 100% { transform: rotate(-4deg) translateY(0); }
             25%      { transform: rotate(0deg) translateY(-14px); }
@@ -43,7 +46,8 @@
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <svg id="scene" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+    <!-- Portrait scene sized for tall phone screens (iPhone 16 Pro class displays) -->
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet">
         <defs>
             <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#aee1f9"/>
@@ -56,17 +60,17 @@
         </defs>
 
         <!-- Sky & ground -->
-        <rect x="0" y="0" width="1000" height="700" fill="url(#sky)"/>
-        <path d="M0,600 Q250,560 500,590 T1000,580 L1000,700 L0,700 Z" fill="url(#ground)"/>
+        <rect x="0" y="0" width="600" height="1050" fill="url(#sky)"/>
+        <path d="M0,930 Q150,900 300,925 T600,915 L600,1050 L0,1050 Z" fill="url(#ground)"/>
 
-        <!-- Trees in background (tucked into far corners, clear of the item cards) -->
+        <!-- Trees in background (tucked into far bottom corners, clear of the item cards) -->
         <g opacity="0.85">
-            <polygon points="15,620 65,495 115,620" fill="#2d6a4f"/>
-            <polygon points="22,572 65,468 108,572" fill="#40916c"/>
-            <rect x="57" y="620" width="16" height="22" fill="#6b4423"/>
-            <polygon points="888,622 943,492 998,622" fill="#2d6a4f"/>
-            <polygon points="896,578 943,472 990,578" fill="#40916c"/>
-            <rect x="934" y="622" width="18" height="25" fill="#6b4423"/>
+            <polygon points="8,955 50,850 92,955" fill="#2d6a4f"/>
+            <polygon points="14,922 50,848 86,922" fill="#40916c"/>
+            <rect x="43" y="955" width="14" height="18" fill="#6b4423"/>
+            <polygon points="508,955 550,848 592,955" fill="#2d6a4f"/>
+            <polygon points="514,922 550,846 586,922" fill="#40916c"/>
+            <rect x="543" y="955" width="14" height="18" fill="#6b4423"/>
         </g>
 
         <!-- Falling snow (filled by JS) -->
@@ -75,57 +79,56 @@
         <!-- Snowman -->
         <g id="snowman">
             <!-- shadow -->
-            <ellipse cx="500" cy="612" rx="130" ry="22" fill="#c9e4f5"/>
+            <ellipse cx="300" cy="895" rx="115" ry="18" fill="#c9e4f5"/>
             <!-- body -->
-            <circle cx="500" cy="500" r="105" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
-            <circle cx="500" cy="360" r="78" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
-            <circle cx="500" cy="245" r="58" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
+            <circle cx="300" cy="790" r="95" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
+            <circle cx="300" cy="660" r="72" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
+            <circle cx="300" cy="550" r="52" fill="#ffffff" stroke="#d6ecf8" stroke-width="4"/>
 
             <!-- Face -->
             <g id="part-eyes" class="part">
-                <circle cx="478" cy="232" r="8" fill="#2b2b2b"/>
-                <circle cx="522" cy="232" r="8" fill="#2b2b2b"/>
-                <circle cx="481" cy="229" r="2.5" fill="#fff"/>
-                <circle cx="525" cy="229" r="2.5" fill="#fff"/>
+                <circle cx="281" cy="537" r="7" fill="#2b2b2b"/>
+                <circle cx="319" cy="537" r="7" fill="#2b2b2b"/>
+                <circle cx="284" cy="534" r="2" fill="#fff"/>
+                <circle cx="322" cy="534" r="2" fill="#fff"/>
             </g>
             <g id="part-nose" class="part">
-                <polygon points="500,248 500,258 555,258" fill="#f77f00"/>
-                <line x1="500" y1="253" x2="545" y2="253" stroke="#e36414" stroke-width="1.5"/>
+                <polygon points="300,562 300,572 350,567" fill="#f77f00"/>
+                <line x1="300" y1="567" x2="342" y2="567" stroke="#e36414" stroke-width="1.5"/>
             </g>
-            <path id="part-smile" class="part" d="M470,268 Q500,290 530,268" fill="none" stroke="#2b2b2b" stroke-width="5" stroke-linecap="round"/>
+            <path id="part-smile" class="part" d="M276,581 Q300,599 324,581" fill="none" stroke="#2b2b2b" stroke-width="4.5" stroke-linecap="round"/>
 
             <!-- Stick arms -->
-            <g id="part-arms" class="part" stroke="#8b5e34" stroke-width="10" stroke-linecap="round">
-                <line x1="425" y1="345" x2="345" y2="300"/>
-                <line x1="375" y1="315" x2="355" y2="285"/>
-                <line x1="575" y1="345" x2="655" y2="300"/>
-                <line x1="625" y1="315" x2="645" y2="285"/>
+            <g id="part-arms" class="part" stroke="#8b5e34" stroke-width="9" stroke-linecap="round">
+                <line x1="232" y1="648" x2="162" y2="610"/>
+                <line x1="207" y1="624" x2="190" y2="600"/>
+                <line x1="368" y1="648" x2="438" y2="610"/>
+                <line x1="393" y1="624" x2="410" y2="600"/>
             </g>
 
             <!-- Scarf -->
             <g id="part-scarf" class="part">
-                <path d="M445,295 Q500,325 555,295 L558,315 Q500,348 442,315 Z" fill="#e63946"/>
-                <path d="M540,320 L560,395 L525,400 L515,330 Z" fill="#e63946"/>
-                <line x1="520" y1="335" x2="548" y2="385" stroke="#c1121f" stroke-width="4"/>
-                <line x1="528" y1="330" x2="556" y2="380" stroke="#c1121f" stroke-width="4"/>
+                <path d="M252,598 Q300,624 348,598 L351,616 Q300,644 249,616 Z" fill="#e63946"/>
+                <path d="M335,620 L352,685 L321,689 L312,623 Z" fill="#e63946"/>
+                <line x1="318" y1="632" x2="342" y2="676" stroke="#c1121f" stroke-width="3.5"/>
+                <line x1="325" y1="628" x2="349" y2="672" stroke="#c1121f" stroke-width="3.5"/>
             </g>
 
             <!-- Buttons -->
             <g id="part-buttons" class="part" fill="#2b2b2b">
-                <circle cx="500" cy="475" r="11"/>
-                <circle cx="500" cy="515" r="11"/>
-                <circle cx="500" cy="555" r="11"/>
+                <circle cx="300" cy="768" r="10"/>
+                <circle cx="300" cy="803" r="10"/>
+                <circle cx="300" cy="838" r="10"/>
             </g>
 
             <!-- Hat -->
             <g id="part-hat" class="part">
-                <rect x="452" y="180" width="96" height="16" rx="8" fill="#2b2b2b"/>
-                <rect x="465" y="110" width="70" height="76" rx="6" fill="#2b2b2b"/>
-                <rect x="465" y="162" width="70" height="18" fill="#e63946"/>
-                <circle cx="500" cy="171" r="7" fill="#ffd166"/>
+                <rect x="258" y="470" width="84" height="14" rx="7" fill="#2b2b2b"/>
+                <rect x="269" y="406" width="62" height="68" rx="5" fill="#2b2b2b"/>
+                <rect x="269" y="456" width="62" height="15" fill="#e63946"/>
+                <circle cx="300" cy="463" r="6" fill="#ffd166"/>
             </g>
         </g>
-
     </svg>
 
     <script>
@@ -186,6 +189,7 @@
         }
 
         // Falling snow
+        const W = 600, H = 1050;
         const snowGroup = document.getElementById('snow');
         const snowNS = 'http://www.w3.org/2000/svg';
         const flakes = [];
@@ -196,8 +200,8 @@
             snowGroup.appendChild(c);
             flakes.push({
                 el: c,
-                x: Math.random() * 1000,
-                y: Math.random() * 700,
+                x: Math.random() * W,
+                y: Math.random() * H,
                 r: 2 + Math.random() * 4,
                 vy: 0.4 + Math.random() * 1.2,
                 vx: (Math.random() - 0.5) * 0.4,
@@ -209,9 +213,9 @@
                 f.y += f.vy;
                 f.sway += 0.02;
                 f.x += f.vx + Math.sin(f.sway) * 0.3;
-                if (f.y > 710) { f.y = -10; f.x = Math.random() * 1000; }
-                if (f.x < -10) f.x = 1010;
-                if (f.x > 1010) f.x = -10;
+                if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+                if (f.x < -10) f.x = W + 10;
+                if (f.x > W + 10) f.x = -10;
                 f.el.setAttribute('cx', f.x);
                 f.el.setAttribute('cy', f.y);
                 f.el.setAttribute('r', f.r);
@@ -220,14 +224,15 @@
         }
         tickSnow();
 
-        // Items around the snowman
+        // Item cards in two side columns — thumb reach on a portrait phone,
+        // clear of the snowman and the corner trees
         const items = [
-            { id: 'hat',     x: 195, y: 175, label: 'Hat' },
-            { id: 'scarf',   x: 130, y: 360, label: 'Scarf' },
-            { id: 'nose',    x: 175, y: 545, label: 'Carrot' },
-            { id: 'eyes',    x: 815, y: 175, label: 'Eyes' },
-            { id: 'arms',    x: 865, y: 360, label: 'Arms' },
-            { id: 'buttons', x: 830, y: 545, label: 'Buttons' }
+            { id: 'hat',     x: 105, y: 400 },
+            { id: 'scarf',   x: 495, y: 400 },
+            { id: 'nose',    x: 105, y: 580 },
+            { id: 'eyes',    x: 495, y: 580 },
+            { id: 'arms',    x: 105, y: 760 },
+            { id: 'buttons', x: 495, y: 760 }
         ];
 
         const iconNS = 'http://www.w3.org/2000/svg';
@@ -300,7 +305,7 @@
                 // Little happy hop for the snowman on each pickup
                 const snowman = document.getElementById('snowman');
                 snowman.style.animation = 'none';
-                void snowman.offsetWidth;
+                void snowman.getBBox;
                 snowman.style.animation = 'dance 0.35s 1';
 
                 if (dressedCount >= totalCount) celebrate();
@@ -333,9 +338,9 @@
                 scene.appendChild(c);
                 const angle = Math.random() * Math.PI * 2;
                 confetti.push({
-                    el: c, x: 500, y: 360,
-                    vx: Math.cos(angle) * (2 + Math.random() * 6),
-                    vy: Math.sin(angle) * (2 + Math.random() * 6) - 4,
+                    el: c, x: 300, y: 660,
+                    vx: Math.cos(angle) * (2 + Math.random() * 5),
+                    vy: Math.sin(angle) * (2 + Math.random() * 5) - 3.5,
                     rot: Math.random() * 360,
                     vr: (Math.random() - 0.5) * 15,
                     life: 1
