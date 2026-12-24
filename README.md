@@ -21,5 +21,9 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Shooting Star Night:** Tap glowing stars to turn them into shooting stars streaking across the night sky with magical chimes, sparkles, and a happy smiling moon!
 - **Reindeer Bells:** Tap floating golden bells to send them flying into Rudy's sleigh — every five bells fills the sleigh and sends Rudy on a magical star-trail flight!
 
+## QA
+
+Every new game must ship with a spec in [`qa/games/`](qa/games/) and pass the automated QA harness. See [QA.md](QA.md) for the full checklist, what is verified automatically, and step-by-step instructions for adding a game.
+
 ## License
 MIT

@@ -1,0 +1,17 @@
+# Pre-existing games that were published before the QA harness existed.
+# They are exempt from the spec-coverage gate only. Do NOT add new games here;
+# every new game must ship with a qa/games/<game>.py spec and pass QA (see QA.md).
+bubbles.html
+christmas.html
+colors.html
+eggs.html
+farm.html
+fireworks.html
+garden.html
+lights.html
+match.html
+piano.html
+shooting-star.html
+snowman.html
+toddler-game.html
+touch-pop.html
