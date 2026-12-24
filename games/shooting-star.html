@@ -38,7 +38,20 @@
             position: absolute; bottom: 20%; left: 25%; width: 50%; height: 35%;
             border-bottom: 4px solid #4a4530; border-radius: 0 0 50% 50%;
         }
-        /* The moon stays calm when tapped — no bounce or happy animation */
+        #moon.react { animation: moonReact 0.7s ease-in-out; }
+        @keyframes moonReact {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            30%      { transform: scale(1.12) rotate(-4deg); }
+            65%      { transform: scale(1.08) rotate(4deg); }
+        }
+        #moon.react .smile {
+            animation: smileBig 0.7s ease-in-out;
+            transform-origin: center bottom;
+        }
+        @keyframes smileBig {
+            0%, 100% { transform: scale(1); }
+            40%, 70% { transform: scale(1.45); }
+        }
 
         /* Star container & Stars */
         .star-item {
@@ -239,37 +252,42 @@
             popSound();
 
             burstSparkles(startX, startY, 20);
-            showSurprise(startX, startY);
 
-            // Star shrinks and zooms off-screen (up and to the side),
-            // leaving a glowing trail behind it
-            const endX = startX - (window.innerWidth * 0.6 + 200);
-            const endY = -200;
-            const angle = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
-            const distance = Math.hypot(endX - startX, endY - startY);
+            // Shoot off in a random direction, shrinking as it goes
+            const dir = Math.random() * Math.PI * 2;
+            const dist = Math.hypot(window.innerWidth, window.innerHeight) + 200;
+            const dx = Math.cos(dir) * dist;
+            const dy = Math.sin(dir) * dist;
 
-            // Trail: a streak that stretches from the star's start point
-            const trail = document.createElement('div');
-            trail.className = 'shooting-streak';
-            document.body.appendChild(trail);
-            trail.style.left = startX + 'px';
-            trail.style.top = startY + 'px';
-            trail.style.width = '0px';
-            trail.style.height = '5px';
-            trail.style.transform = `rotate(${angle}deg)`;
-            trail.animate([
-                { width: '0px', opacity: 0.9 },
-                { width: distance * 0.8 + 'px', opacity: 0.6, offset: 0.6 },
-                { width: distance * 0.8 + 'px', opacity: 0 }
-            ], { duration: 900, easing: 'ease-out' }).onfinish = () => trail.remove();
+            // Sparkle trail: soft glowing dots left behind along the star's path
+            const trailDuration = 800;
+            const dots = 12;
+            for (let i = 0; i < dots; i++) {
+                const frac = (i + 1) / dots;
+                const delay = frac * trailDuration * 0.7;
+                const d = document.createElement('div');
+                d.className = 'sparkle';
+                const sz = 4 + Math.random() * 5;
+                d.style.width = d.style.height = sz + 'px';
+                d.style.left = (startX + dx * frac - sz / 2) + 'px';
+                d.style.top = (startY + dy * frac - sz / 2) + 'px';
+                d.style.background = sparkleColors[Math.floor(Math.random() * sparkleColors.length)];
+                d.style.opacity = '0';
+                document.body.appendChild(d);
+                d.animate([
+                    { opacity: 0 },
+                    { opacity: 0.9, offset: 0.15 },
+                    { opacity: 0 }
+                ], { duration: 450, delay, easing: 'ease-out', fill: 'both' }).onfinish = () => d.remove();
+            }
 
-            // The star itself zooms off along the trail while shrinking
+            // The star itself zooms off while shrinking
             el.style.animation = 'none';
             el.animate([
                 { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
-                { transform: `translate(${(endX - startX) * 0.5}px, ${(endY - startY) * 0.5}px) scale(0.75) rotate(120deg)`, opacity: 1, offset: 0.5 },
-                { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.1) rotate(360deg)`, opacity: 0.9 }
-            ], { duration: 900, easing: 'ease-in' }).onfinish = () => el.remove();
+                { transform: `translate(${dx * 0.5}px, ${dy * 0.5}px) scale(0.75) rotate(180deg)`, opacity: 1, offset: 0.5 },
+                { transform: `translate(${dx}px, ${dy}px) scale(0.1) rotate(360deg)`, opacity: 0.9 }
+            ], { duration: trailDuration, easing: 'ease-in' }).onfinish = () => el.remove();
 
             // Respawn a new star elsewhere after a moment (never over the moon)
             setTimeout(() => {
@@ -283,15 +301,15 @@
             }, 600);
         }
 
-        // Tap Moon: gentle sparkles and a soft sound only — the moon stays
-        // calm and does not smile, bounce, or pop up an emoji
-        moonEl.style.cursor = 'default';
+        // Tap Moon: it smiles bigger and gently wiggles in delight
         function tapMoon(e) {
             if (e) e.stopPropagation();
             ensureAudio();
             tone(440, 0.15, 'sine', 0.25); tone(880, 0.2, 'sine', 0.2, 0.1);
+            moonEl.classList.remove('react'); void moonEl.offsetWidth; moonEl.classList.add('react');
             const r = moonEl.getBoundingClientRect();
             burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 10);
+            setTimeout(() => moonEl.classList.remove('react'), 750);
         }
         moonEl.addEventListener('touchstart', tapMoon, {passive: true});
         moonEl.addEventListener('mousedown', tapMoon);
