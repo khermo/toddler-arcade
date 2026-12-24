@@ -271,28 +271,6 @@
                 { transform: `translate(${endX - startX}px, ${endY - startY}px) scale(0.1) rotate(360deg)`, opacity: 0.9 }
             ], { duration: 900, easing: 'ease-in' }).onfinish = () => el.remove();
 
-            // Create shooting star streak flying across screen
-            const streak = document.createElement('div');
-            streak.className = 'shooting-streak';
-            document.body.appendChild(streak);
-
-            const endX = -100;
-            const endY = window.innerHeight + 100;
-            const angle = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
-            const distance = Math.hypot(endX - startX, endY - startY);
-
-            streak.style.left = startX + 'px';
-            streak.style.top = startY + 'px';
-            streak.style.width = '0px';
-            streak.style.height = '6px';
-            streak.style.transform = `rotate(${angle}deg)`;
-
-            streak.animate([
-                { width: '0px', opacity: 1 },
-                { width: distance + 'px', opacity: 1 },
-                { width: distance + 'px', transform: `translate(${endX - startX}px, ${endY - startY}px) rotate(${angle}deg)`, opacity: 0 }
-            ], { duration: 900, easing: 'ease-out' }).onfinish = () => streak.remove();
-
             // Respawn a new star elsewhere after a moment (never over the moon)
             setTimeout(() => {
                 let nx, ny, tries = 0;
@@ -312,7 +290,7 @@
             if (e) e.stopPropagation();
             ensureAudio();
             tone(440, 0.15, 'sine', 0.25); tone(880, 0.2, 'sine', 0.2, 0.1);
-            const r = moon.getBoundingClientRect();
+            const r = moonEl.getBoundingClientRect();
             burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 10);
         }
         moonEl.addEventListener('touchstart', tapMoon, {passive: true});
