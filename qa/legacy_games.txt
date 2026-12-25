@@ -13,5 +13,4 @@ match.html
 piano.html
 shooting-star.html
 snowman.html
-toddler-game.html
 touch-pop.html
