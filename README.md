@@ -9,6 +9,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 
 ## Games Included
 - **Animal Pop:** Tap floating animal bubbles and open sky to pop them with happy chimes, sparkles, and new animal friends.
+- **Bubbles:** Pop the bubbles blown by colorful tropical fish swimming across the ocean — each pop bursts into sparkles and a cheerful chime.
 - **Piano:** Musical notes and sounds at every tap.
 - **Color Match:** Pick the matching color from two big circles — each match bursts into confetti and moves to the next color.
 - **Magic Light Switch:** Flip the big wall switches to light up the hanging bulbs — each color plays its own chime and burst of sparkles.

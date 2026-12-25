@@ -79,18 +79,8 @@
         }
         .star-art { transform-box: fill-box; transform-origin: center; }
 
-        /* Shooting streak + sparkles */
-        .streak, .sparkle { pointer-events: none; }
-        .surprise {
-            position: fixed; z-index: 25; pointer-events: none;
-            font-size: min(12vmin, 75px); line-height: 1;
-            animation: floatUp 1.6s ease-out forwards;
-        }
-        @keyframes floatUp {
-            0% { transform: translateY(0) scale(0.3); opacity: 0; }
-            18% { transform: translateY(-12px) scale(1.15); opacity: 1; }
-            100% { transform: translateY(-46vh) scale(1); opacity: 0; }
-        }
+        /* Shooting sparkles + stardust trail */
+        .sparkle, .trail { pointer-events: none; }
     </style>
 </head>
 <body>
@@ -102,11 +92,6 @@
                 <stop offset="0%" stop-color="#0b1026"/>
                 <stop offset="55%" stop-color="#131c3d"/>
                 <stop offset="100%" stop-color="#1d2a55"/>
-            </linearGradient>
-            <linearGradient id="streakGrad" gradientUnits="userSpaceOnUse" x1="-190" y1="0" x2="0" y2="0">
-                <stop offset="0" stop-color="#FFF6B0" stop-opacity="0"/>
-                <stop offset="0.55" stop-color="#FFE066" stop-opacity="0.7"/>
-                <stop offset="1" stop-color="#FFFFFF" stop-opacity="1"/>
             </linearGradient>
             <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
                 <stop offset="0%" stop-color="#FFF6C8" stop-opacity="0.45"/>
@@ -147,7 +132,7 @@
         <!-- Tappable stars (filled by JS) -->
         <g id="stars"></g>
 
-        <!-- Shooting streaks & sparkles (filled by JS) -->
+        <!-- Shooting stardust trails & sparkles (filled by JS) -->
         <g id="fx" pointer-events="none"></g>
     </svg>
 
@@ -249,7 +234,8 @@
 
         // Interactive star slots (generous spacing: hit radius 68 keeps targets clear of each other, moon, and exit)
         const HIT_R = 68;
-        const SHOOT_MS = 760;
+        const SHOOT_MS = 820;
+        const SHOOT_DIST = 1050;
         const starSlots = [
             { x: 120, y: 330 },
             { x: 285, y: 315 },
@@ -262,7 +248,6 @@
         ];
         const starColors = ['#FFD700', '#FFC44D', '#7FE3FF', '#FF9AD5', '#B6FF6B', '#FFFFFF', '#C9B6FF'];
         const sparkleColors = ['#FFD700', '#FFFFFF', '#7FE3FF', '#FF9AD5', '#FFC44D', '#C9B6FF'];
-        const surpriseIcons = ['🌟', '🌙', '✨', '💫', '💖', '🎵', '🦉'];
 
         function starPoints(outer, inner) {
             const pts = [];
@@ -315,15 +300,6 @@
             const p = tapPoint.matrixTransform(m.inverse());
             return { x: p.x, y: p.y };
         }
-        function svgToClient(x, y) {
-            const m = svg.getScreenCTM();
-            if (!m) return { x, y };
-            tapPoint.x = x; tapPoint.y = y;
-            const p = tapPoint.matrixTransform(m);
-            return { x: p.x, y: p.y };
-        }
-        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
-
         function burstSparkles(x, y, count) {
             for (let i = 0; i < count; i++) {
                 const c = svgEl('circle', {
@@ -343,15 +319,72 @@
             }
         }
 
-        function showSurprise(sx, sy) {
-            const p = svgToClient(sx, sy);
-            const s = document.createElement('div');
-            s.className = 'surprise';
-            s.textContent = surpriseIcons[Math.floor(Math.random() * surpriseIcons.length)];
-            s.style.left = clamp(p.x - 34, 6, window.innerWidth - 74) + 'px';
-            s.style.top = clamp(p.y - 40, 74, window.innerHeight - 90) + 'px';
-            document.body.appendChild(s);
-            setTimeout(() => s.remove(), 1650);
+        // Stardust trail circles emitted along the flying star's path and faded out
+        function spawnTrailParticle(x, y, nx, ny) {
+            const jitter = (Math.random() - 0.5) * 16;
+            const c = svgEl('circle', {
+                class: 'trail',
+                cx: (x + nx * jitter).toFixed(1),
+                cy: (y + ny * jitter).toFixed(1),
+                r: (3.5 + Math.random() * 4.5).toFixed(1),
+                fill: sparkleColors[Math.floor(Math.random() * sparkleColors.length)],
+                opacity: 0.95
+            });
+            fxLayer.appendChild(c);
+            const life = 340 + Math.random() * 200;
+            const anim = c.animate([
+                { opacity: 0.95 },
+                { opacity: 0.8, offset: 0.35 },
+                { opacity: 0 }
+            ], { duration: life, easing: 'ease-out' });
+            const remove = () => c.remove();
+            anim.onfinish = remove;
+            setTimeout(remove, life + 140);
+        }
+
+        const activeShots = [];
+        let shootRaf = 0;
+        let shootLast = 0;
+
+        function stepShots(now) {
+            if (!shootLast) shootLast = now;
+            const dt = Math.min(48, now - shootLast);
+            shootLast = now;
+            for (let i = activeShots.length - 1; i >= 0; i--) {
+                const shot = activeShots[i];
+                shot.elapsed += dt;
+                const p = Math.min(1, shot.elapsed / SHOOT_MS);
+                const ease = Math.pow(p, 1.35);
+                const x = shot.x0 + shot.dx * SHOOT_DIST * ease;
+                const y = shot.y0 + shot.dy * SHOOT_DIST * ease;
+                const rx = -shot.dy, ry = shot.dx;
+                const segX = x - shot.prevX, segY = y - shot.prevY;
+                const segLen = Math.hypot(segX, segY);
+                if (segLen > 0.5) {
+                    const steps = Math.max(1, Math.min(6, Math.ceil(segLen / 10)));
+                    for (let k = 0; k < steps; k++) {
+                        const f = (k + Math.random()) / steps;
+                        spawnTrailParticle(shot.prevX + segX * f, shot.prevY + segY * f, rx, ry);
+                    }
+                }
+                shot.prevX = x;
+                shot.prevY = y;
+                shot.el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+                const scale = 1 - 0.82 * p;
+                shot.art.style.transform = `scale(${scale.toFixed(3)}) rotate(${(shot.deg + p * 300).toFixed(1)}deg)`;
+                shot.art.style.opacity = (1 - p * p).toFixed(3);
+                if (p >= 1) {
+                    shot.el.remove();
+                    activeShots.splice(i, 1);
+                    spawnStar(shot.slot, true);
+                }
+            }
+            if (activeShots.length) {
+                shootRaf = requestAnimationFrame(stepShots);
+            } else {
+                shootRaf = 0;
+                shootLast = 0;
+            }
         }
 
         function shootStar(el) {
@@ -365,66 +398,30 @@
             popSound();
 
             const x = pos.x, y = pos.y;
-            burstSparkles(x, y, 16);
-            showSurprise(x, y);
+            burstSparkles(x, y, 10);
 
-            // Shoot off in a random direction, shrinking as it goes
+            // Random launch direction; data-dir (radians) / data-dir-deg expose it for inspection
             const dir = Math.random() * Math.PI * 2;
-            const dx = Math.cos(dir), dy = Math.sin(dir);
-            const dist = 900;
             const deg = dir * 180 / Math.PI;
+            el.dataset.dir = dir.toFixed(4);
+            el.dataset.dirDeg = deg.toFixed(1);
 
-            // Glowing streak trailing behind the star
-            const streak = svgEl('g', { class: 'streak', transform: `translate(${x} ${y}) rotate(${deg.toFixed(1)})` });
-            const sart = svgEl('g', { class: 'streak-art' });
-            sart.appendChild(svgEl('line', {
-                x1: 0, y1: 0, x2: -190, y2: 0,
-                stroke: 'url(#streakGrad)', 'stroke-width': 14, 'stroke-linecap': 'round'
-            }));
-            sart.appendChild(svgEl('line', {
-                x1: -10, y1: 0, x2: -90, y2: 0,
-                stroke: '#FFFFFF', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9
-            }));
-            streak.appendChild(sart);
-            fxLayer.appendChild(streak);
-            const streakAnim = sart.animate([
-                { transform: 'translate(0px, 0px)', opacity: 1 },
-                { transform: `translate(${(dx * 260).toFixed(1)}px, ${(dy * 260).toFixed(1)}px)`, opacity: 0 }
-            ], { duration: 480, easing: 'ease-out' });
-            streakAnim.onfinish = () => streak.remove();
-
-            // Sparkle trail along the path
-            for (let i = 0; i < 12; i++) {
-                const frac = (i + 1) / 12;
-                const d = svgEl('circle', {
-                    class: 'sparkle',
-                    cx: (x + dx * dist * 0.45 * frac).toFixed(1),
-                    cy: (y + dy * dist * 0.45 * frac).toFixed(1),
-                    r: (2 + Math.random() * 3).toFixed(1),
-                    fill: sparkleColors[Math.floor(Math.random() * sparkleColors.length)]
-                });
-                fxLayer.appendChild(d);
-                const a = d.animate([
-                    { opacity: 0 },
-                    { opacity: 0.9, offset: 0.2 },
-                    { opacity: 0 }
-                ], { duration: 420, delay: frac * 380, fill: 'both', easing: 'ease-out' });
-                a.onfinish = () => d.remove();
-            }
-
-            // The star itself zooms off while shrinking
             const art = el.querySelector('.star-art');
-            art.animate([
-                { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', opacity: 1 },
-                { transform: `translate(${(dx * dist * 0.45).toFixed(1)}px, ${(dy * dist * 0.45).toFixed(1)}px) scale(0.75) rotate(180deg)`, opacity: 1, offset: 0.5 },
-                { transform: `translate(${(dx * dist).toFixed(1)}px, ${(dy * dist).toFixed(1)}px) scale(0.15) rotate(360deg)`, opacity: 0.9 }
-            ], { duration: SHOOT_MS, easing: 'ease-in' });
-
-            // Respawn a fresh star in the same safe slot so there is always something to tap
-            setTimeout(() => {
-                if (el.isConnected) el.remove();
-                spawnStar(slot, true);
-            }, SHOOT_MS + 90);
+            if (art && art.getAnimations) art.getAnimations().forEach(a => a.cancel());
+            const shot = {
+                el, art, slot,
+                x0: x, y0: y,
+                prevX: x, prevY: y,
+                dx: Math.cos(dir), dy: Math.sin(dir),
+                dir, deg,
+                elapsed: 0
+            };
+            activeShots.push(shot);
+            spawnTrailParticle(x, y, -shot.dy, shot.dx);
+            if (!shootRaf) {
+                shootLast = 0;
+                shootRaf = requestAnimationFrame(stepShots);
+            }
         }
 
         let moonReactTimer = null;
