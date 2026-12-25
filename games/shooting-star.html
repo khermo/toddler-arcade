@@ -4,109 +4,152 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Shooting Star Night</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background-color: #0b1026; }
-        #bg { position: fixed; inset: 0; z-index: 0; background: radial-gradient(circle at 50% 30%, #1a2347 0%, #0b1026 70%, #050712 100%); }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: #0b1026;
+            touch-action: none;
+            display: flex; justify-content: center; align-items: center;
+        }
+        /* Fixed full-screen backdrop: covers the entire screen including iOS safe areas */
+        #bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: linear-gradient(180deg, #0b1026 0%, #131c3d 55%, #1d2a55 100%);
+        }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         #exitBtn {
-            position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 14px; width: 44px; height: 44px;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 14px);
+            left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 52px; height: 52px;
             border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
             z-index: 100; overflow: hidden;
         }
-        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
+        }
 
-        /* Moon */
-        #moon {
-            position: fixed; top: calc(40px + env(safe-area-inset-top)); right: 8%;
-            width: min(22vmin, 130px); height: min(22vmin, 130px);
-            background: #FFF9E6; border-radius: 50%;
-            box-shadow: 0 0 40px rgba(255, 249, 230, 0.5), inset -12px -8px 0 rgba(220, 210, 170, 0.3);
-            z-index: 2; display: flex; align-items: center; justify-content: center;
-            cursor: pointer;
+        /* Background twinkles */
+        .sky-dot { animation: twinkle 3s ease-in-out infinite alternate; }
+        @keyframes twinkle {
+            0% { opacity: 0.25; }
+            100% { opacity: 0.9; }
         }
-        #moon .face {
-            width: 60%; height: 60%; position: relative;
-        }
-        #moon .eye {
-            position: absolute; top: 30%; width: 12%; height: 18%; background: #4a4530; border-radius: 50%;
-        }
-        #moon .eye.left { left: 22%; }
-        #moon .eye.right { right: 22%; }
-        #moon .smile {
-            position: absolute; bottom: 20%; left: 25%; width: 50%; height: 35%;
-            border-bottom: 4px solid #4a4530; border-radius: 0 0 50% 50%;
-        }
-        #moon.react { animation: moonReact 0.7s ease-in-out; }
+
+        /* Smiling moon */
+        #moon { cursor: pointer; }
+        #moon .moon-art { transform-box: fill-box; transform-origin: center; }
+        #moon .smile { transform-box: fill-box; transform-origin: center; }
+        #moon.react .moon-art { animation: moonReact 0.7s ease-in-out; }
+        #moon.react .smile { animation: smileBig 0.7s ease-in-out; }
         @keyframes moonReact {
             0%, 100% { transform: scale(1) rotate(0deg); }
-            30%      { transform: scale(1.12) rotate(-4deg); }
-            65%      { transform: scale(1.08) rotate(4deg); }
-        }
-        #moon.react .smile {
-            animation: smileBig 0.7s ease-in-out;
-            transform-origin: center bottom;
+            30%      { transform: scale(1.1) rotate(-4deg); }
+            65%      { transform: scale(1.06) rotate(4deg); }
         }
         @keyframes smileBig {
             0%, 100% { transform: scale(1); }
-            40%, 70% { transform: scale(1.45); }
+            40%, 70% { transform: scale(1.28); }
         }
 
-        /* Star container & Stars */
-        .star-item {
-            position: fixed; z-index: 10; cursor: pointer;
-            filter: drop-shadow(0 0 10px rgba(255, 230, 100, 0.6));
+        /* Tappable glowing stars */
+        .star { cursor: pointer; }
+        .star-shape {
+            transform-box: fill-box;
+            transform-origin: center;
             animation: pulseStar 2s ease-in-out infinite alternate;
+            filter: drop-shadow(0 0 8px rgba(255, 230, 120, 0.75));
         }
         @keyframes pulseStar {
-            0% { transform: scale(0.9); opacity: 0.8; }
-            100% { transform: scale(1.1); opacity: 1; }
+            0% { transform: scale(0.9); }
+            100% { transform: scale(1.1); }
         }
-        .star-item svg { display: block; width: 100%; height: auto; overflow: visible; }
+        .star-art { transform-box: fill-box; transform-origin: center; }
 
-        /* Shooting star streak */
-        .shooting-streak {
-            position: fixed; z-index: 15; pointer-events: none;
-            background: linear-gradient(270deg, rgba(255,255,255,1) 0%, rgba(255,220,100,0.8) 40%, rgba(255,255,255,0) 100%);
-            border-radius: 50%;
-            transform-origin: right center;
-        }
-
-        /* Sparkles & Floating surprise */
-        .sparkle { position: fixed; z-index: 20; pointer-events: none; border-radius: 50%; }
+        /* Shooting streak + sparkles */
+        .streak, .sparkle { pointer-events: none; }
         .surprise {
             position: fixed; z-index: 25; pointer-events: none;
             font-size: min(12vmin, 75px); line-height: 1;
-            animation: floatUp 1.8s ease-out forwards;
+            animation: floatUp 1.6s ease-out forwards;
         }
         @keyframes floatUp {
             0% { transform: translateY(0) scale(0.3); opacity: 0; }
-            20% { transform: translateY(-15px) scale(1.2); opacity: 1; }
-            100% { transform: translateY(-50vh) scale(1); opacity: 0; }
-        }
-
-        /* Sleeping Cute Cloud / Mountain silhouette at bottom */
-        #hills {
-            position: fixed; bottom: 0; left: 0; width: 100%; height: 12vh;
-            background: radial-gradient(ellipse at 50% 100%, #151d38 0%, #0b1026 100%);
-            z-index: 1; border-top-left-radius: 50% 20px; border-top-right-radius: 50% 20px;
+            18% { transform: translateY(-12px) scale(1.15); opacity: 1; }
+            100% { transform: translateY(-46vh) scale(1); opacity: 0; }
         }
     </style>
 </head>
 <body>
-    <div id="bg"></div>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
+    <div id="bg"></div>
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <defs>
+            <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0b1026"/>
+                <stop offset="55%" stop-color="#131c3d"/>
+                <stop offset="100%" stop-color="#1d2a55"/>
+            </linearGradient>
+            <linearGradient id="streakGrad" gradientUnits="userSpaceOnUse" x1="-190" y1="0" x2="0" y2="0">
+                <stop offset="0" stop-color="#FFF6B0" stop-opacity="0"/>
+                <stop offset="0.55" stop-color="#FFE066" stop-opacity="0.7"/>
+                <stop offset="1" stop-color="#FFFFFF" stop-opacity="1"/>
+            </linearGradient>
+            <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFF6C8" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#FFF6C8" stop-opacity="0"/>
+            </radialGradient>
+        </defs>
 
-    <div id="moon">
-        <div class="face">
-            <div class="eye left"></div>
-            <div class="eye right"></div>
-            <div class="smile"></div>
-        </div>
-    </div>
+        <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#nightSky)"/>
 
-    <div id="hills"></div>
+        <!-- Distant twinkling background dots (non-interactive) -->
+        <g id="skyDots" pointer-events="none"></g>
+
+        <!-- Happy smiling moon (tap target) -->
+        <g id="moon" transform="translate(460 190)">
+            <g class="moon-art">
+                <circle r="88" fill="transparent"/>
+                <circle r="84" fill="url(#moonGlow)"/>
+                <circle r="74" fill="#FFF4C4" stroke="#FFE98A" stroke-width="4"/>
+                <circle cx="-26" cy="-30" r="11" fill="#F1E2A0" opacity="0.7"/>
+                <circle cx="24" cy="30" r="14" fill="#F1E2A0" opacity="0.55"/>
+                <circle cx="34" cy="-24" r="7" fill="#F1E2A0" opacity="0.6"/>
+                <circle cx="-38" cy="30" r="6" fill="#F1E2A0" opacity="0.5"/>
+                <g class="moon-face">
+                    <path d="M -30 -4 Q -22 -14 -14 -4" fill="none" stroke="#6B5A2E" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M 14 -4 Q 22 -14 30 -4" fill="none" stroke="#6B5A2E" stroke-width="6" stroke-linecap="round"/>
+                    <path class="smile" d="M -22 18 Q 0 42 22 18" fill="none" stroke="#6B5A2E" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="-40" cy="12" r="7" fill="#FFB3B3" opacity="0.55"/>
+                    <circle cx="40" cy="12" r="7" fill="#FFB3B3" opacity="0.55"/>
+                </g>
+            </g>
+        </g>
+
+        <!-- Twinkling night hills -->
+        <path d="M -80 970 Q 120 900 300 950 T 680 930 L 680 1250 L -80 1250 Z" fill="#080c1e" opacity="0.8"/>
+        <path d="M -80 1010 Q 170 960 340 995 T 680 985 L 680 1250 L -80 1250 Z" fill="#050712"/>
+
+        <!-- Tappable stars (filled by JS) -->
+        <g id="stars"></g>
+
+        <!-- Shooting streaks & sparkles (filled by JS) -->
+        <g id="fx" pointer-events="none"></g>
+    </svg>
 
     <script>
         // Robust history trap to block iOS swipe-back navigation
@@ -116,24 +159,57 @@
             history.pushState(null, '', location.href);
         });
 
-        const exitBtn = document.getElementById('exitBtn'), exitFill = document.getElementById('exitFill');
+        // 3-Second Hold-to-Exit Logic
+        const exitBtn = document.getElementById('exitBtn');
+        const exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
-        const startHold = e => { e.stopPropagation(); holdStart = Date.now(); holdTimer = requestAnimationFrame(updateHold); };
-        const updateHold = () => {
+
+        function startHold(e) {
+            e.stopPropagation();
+            holdStart = Date.now();
+            holdTimer = requestAnimationFrame(updateHold);
+        }
+        function updateHold() {
             const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
             exitFill.style.height = pct + '%';
             if (pct >= 100) window.location.href = '../index.html';
             else holdTimer = requestAnimationFrame(updateHold);
-        };
-        const cancelHold = e => { e.stopPropagation(); cancelAnimationFrame(holdTimer); exitFill.style.height = '0%'; };
-        ['touchstart','mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, {passive: false}));
-        ['touchend','mouseup','mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
+        }
+        function cancelHold(e) {
+            e.stopPropagation();
+            cancelAnimationFrame(holdTimer);
+            exitFill.style.height = '0%';
+        }
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // --- Audio ---
+        // Scene helpers
+        const svg = document.getElementById('scene');
+        const starsLayer = document.getElementById('stars');
+        const fxLayer = document.getElementById('fx');
+        const moonEl = document.getElementById('moon');
+        const skyDots = document.getElementById('skyDots');
+        const NS = 'http://www.w3.org/2000/svg';
+
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(NS, tag);
+            for (const k in attrs) el.setAttribute(k, attrs[k]);
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+
+        // Audio (unlocked on first interaction)
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
             if (audioCtx.state === 'suspended') audioCtx.resume();
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch (e) {}
         }
         function tone(freq, dur, type, vol, delay) {
             ensureAudio();
@@ -147,187 +223,257 @@
             osc.start(t); osc.stop(t + dur);
         }
         const chimeSound = () => {
-            [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.3, 'sine', 0.25, i * 0.08));
+            [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, 0.32, 'sine', 0.22, i * 0.07));
         };
-        const popSound = () => { tone(600, 0.1, 'sine', 0.3); tone(1200, 0.15, 'sine', 0.2, 0.05); };
+        const popSound = () => { tone(700, 0.09, 'sine', 0.2); tone(1400, 0.14, 'sine', 0.14, 0.045); };
+        const moonSound = () => { tone(440, 0.16, 'sine', 0.22); tone(660, 0.18, 'sine', 0.18, 0.09); tone(880, 0.22, 'triangle', 0.16, 0.18); };
+        const twinkleSound = () => tone(700 + Math.random() * 500, 0.08, 'sine', 0.1);
 
-        // --- Stars setup ---
-        const starColors = ['#FFD700', '#FFA500', '#00FFFF', '#FF69B4', '#ADFF2F', '#FFFFFF'];
-        const surpriseIcons = ['🌟', '🌙', '✨', '🚀', '💫', '🦉', '💖', '🎵'];
-        const sparkleColors = ['#FFD700', '#FFF', '#87CEEB', '#FF69B4', '#FFA500'];
+        // Decorative background dots
+        (function seedSkyDots() {
+            let seed = 7;
+            const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+            for (let i = 0; i < 34; i++) {
+                const dot = svgEl('circle', {
+                    class: 'sky-dot',
+                    cx: (18 + rand() * 564).toFixed(1),
+                    cy: (18 + rand() * 900).toFixed(1),
+                    r: (1.2 + rand() * 2.1).toFixed(1),
+                    fill: i % 4 === 0 ? '#FFE9A8' : '#FFFFFF',
+                    opacity: (0.3 + rand() * 0.5).toFixed(2)
+                });
+                dot.style.animationDelay = (rand() * 3).toFixed(2) + 's';
+                skyDots.appendChild(dot);
+            }
+        })();
 
-        function createStarSVG(color) {
-            return `<svg viewBox="0 0 100 100">
-                <polygon points="50,5 61,35 95,35 68,55 78,85 50,70 22,85 32,55 5,35 39,35" fill="${color}" stroke="#FFFFFF" stroke-width="3"/>
-            </svg>`;
+        // Interactive star slots (generous spacing: hit radius 68 keeps targets clear of each other, moon, and exit)
+        const HIT_R = 68;
+        const SHOOT_MS = 760;
+        const starSlots = [
+            { x: 120, y: 330 },
+            { x: 285, y: 315 },
+            { x: 500, y: 430 },
+            { x: 120, y: 590 },
+            { x: 310, y: 600 },
+            { x: 495, y: 640 },
+            { x: 145, y: 820 },
+            { x: 385, y: 830 }
+        ];
+        const starColors = ['#FFD700', '#FFC44D', '#7FE3FF', '#FF9AD5', '#B6FF6B', '#FFFFFF', '#C9B6FF'];
+        const sparkleColors = ['#FFD700', '#FFFFFF', '#7FE3FF', '#FF9AD5', '#FFC44D', '#C9B6FF'];
+        const surpriseIcons = ['🌟', '🌙', '✨', '💫', '💖', '🎵', '🦉'];
+
+        function starPoints(outer, inner) {
+            const pts = [];
+            for (let i = 0; i < 10; i++) {
+                const r = i % 2 === 0 ? outer : inner;
+                const a = -Math.PI / 2 + i * Math.PI / 5;
+                pts.push((Math.cos(a) * r).toFixed(1) + ',' + (Math.sin(a) * r).toFixed(1));
+            }
+            return pts.join(' ');
         }
+        const STAR_POINTS = starPoints(54, 24);
 
-        // Moon position so stars never spawn on top of the moon face
-        const moonEl = document.getElementById('moon');
-        function moonRect() {
-            return moonEl.getBoundingClientRect();
-        }
-        function overlapsMoon(x, y, size) {
-            const r = moonRect();
-            const pad = 20;
-            return x + size / 2 + pad > r.left && x - size / 2 - pad < r.right &&
-                   y + size / 2 + pad > r.top && y - size / 2 - pad < r.bottom;
-        }
-
-        function spawnStar(x, y, isInitial = false) {
-            const size = Math.floor(45 + Math.random() * 25);
-            const el = document.createElement('div');
-            el.className = 'star-item';
-            el.style.width = size + 'px';
-            el.style.height = size + 'px';
-            el.style.left = (x - size / 2) + 'px';
-            el.style.top = (y - size / 2) + 'px';
-
-            const color = starColors[Math.floor(Math.random() * starColors.length)];
-            el.innerHTML = createStarSVG(color);
-
-            const handleTap = (e) => {
-                if (e) e.stopPropagation();
-                triggerShootingStar(el, x, y);
-            };
-
-            el.addEventListener('touchstart', handleTap, {passive: true});
-            el.addEventListener('mousedown', handleTap);
-
-            document.body.appendChild(el);
-            if (!isInitial) {
-                el.animate([
+        function spawnStar(slot, popIn) {
+            const pos = starSlots[slot];
+            const g = svgEl('g', {
+                class: 'star',
+                'data-slot': slot,
+                transform: `translate(${pos.x} ${pos.y})`
+            });
+            const art = svgEl('g', { class: 'star-art' });
+            art.appendChild(svgEl('circle', { class: 'star-hit', r: HIT_R, fill: 'transparent' }));
+            art.appendChild(svgEl('polygon', {
+                class: 'star-shape',
+                points: STAR_POINTS,
+                fill: starColors[Math.floor(Math.random() * starColors.length)],
+                stroke: '#FFFFFF',
+                'stroke-width': 4,
+                'stroke-linejoin': 'round'
+            }));
+            art.appendChild(svgEl('circle', { class: 'star-shine', cx: -12, cy: -15, r: 6.5, fill: '#FFFFFF', opacity: 0.85 }));
+            g.appendChild(art);
+            starsLayer.appendChild(g);
+            if (popIn) {
+                art.animate([
                     { transform: 'scale(0)', opacity: 0 },
-                    { transform: 'scale(1.2)', opacity: 1 },
+                    { transform: 'scale(1.2)', opacity: 1, offset: 0.65 },
                     { transform: 'scale(1)', opacity: 1 }
-                ], { duration: 400, easing: 'ease-out' });
+                ], { duration: 360, easing: 'ease-out' });
             }
+            return g;
         }
+        starSlots.forEach((_, i) => spawnStar(i, false));
 
-        // Initial background stars (kept clear of the moon)
-        function initStars() {
-            for (let i = 0; i < 12; i++) {
-                let x, y, tries = 0;
-                do {
-                    x = 50 + Math.random() * (window.innerWidth - 100);
-                    y = 50 + Math.random() * (window.innerHeight * 0.65);
-                    tries++;
-                } while (overlapsMoon(x, y, 80) && tries < 30);
-                spawnStar(x, y, true);
-            }
+        // SVG <-> client helpers
+        const tapPoint = svg.createSVGPoint();
+        function clientToSvg(cx, cy) {
+            const m = svg.getScreenCTM();
+            if (!m) return { x: cx, y: cy };
+            tapPoint.x = cx; tapPoint.y = cy;
+            const p = tapPoint.matrixTransform(m.inverse());
+            return { x: p.x, y: p.y };
         }
-        initStars();
+        function svgToClient(x, y) {
+            const m = svg.getScreenCTM();
+            if (!m) return { x, y };
+            tapPoint.x = x; tapPoint.y = y;
+            const p = tapPoint.matrixTransform(m);
+            return { x: p.x, y: p.y };
+        }
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
         function burstSparkles(x, y, count) {
             for (let i = 0; i < count; i++) {
-                const s = document.createElement('div');
-                s.className = 'sparkle';
-                const sz = 6 + Math.random() * 8;
-                s.style.width = s.style.height = sz + 'px';
-                s.style.left = x + 'px'; s.style.top = y + 'px';
-                s.style.background = sparkleColors[Math.floor(Math.random() * sparkleColors.length)];
-                document.body.appendChild(s);
-
+                const c = svgEl('circle', {
+                    class: 'sparkle',
+                    cx: x.toFixed(1), cy: y.toFixed(1),
+                    r: (3 + Math.random() * 5).toFixed(1),
+                    fill: sparkleColors[Math.floor(Math.random() * sparkleColors.length)]
+                });
+                fxLayer.appendChild(c);
                 const angle = Math.random() * Math.PI * 2;
-                const dist = 50 + Math.random() * 120;
-                s.animate([
-                    { transform: 'translate(0,0) scale(1)', opacity: 1 },
-                    { transform: `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px) scale(0)`, opacity: 0 }
-                ], { duration: 800 + Math.random() * 400, easing: 'ease-out' }).onfinish = () => s.remove();
+                const dist = 35 + Math.random() * 95;
+                const anim = c.animate([
+                    { transform: 'translate(0px, 0px) scale(1)', opacity: 1 },
+                    { transform: `translate(${(Math.cos(angle) * dist).toFixed(1)}px, ${(Math.sin(angle) * dist).toFixed(1)}px) scale(0)`, opacity: 0 }
+                ], { duration: 600 + Math.random() * 400, easing: 'ease-out' });
+                anim.onfinish = () => c.remove();
             }
         }
 
-        function showSurprise(x, y) {
+        function showSurprise(sx, sy) {
+            const p = svgToClient(sx, sy);
             const s = document.createElement('div');
             s.className = 'surprise';
             s.textContent = surpriseIcons[Math.floor(Math.random() * surpriseIcons.length)];
-            s.style.left = (x - 30) + 'px'; s.style.top = (y - 30) + 'px';
+            s.style.left = clamp(p.x - 34, 6, window.innerWidth - 74) + 'px';
+            s.style.top = clamp(p.y - 40, 74, window.innerHeight - 90) + 'px';
             document.body.appendChild(s);
-            setTimeout(() => s.remove(), 1800);
+            setTimeout(() => s.remove(), 1650);
         }
 
-        function triggerShootingStar(el, startX, startY) {
+        function shootStar(el) {
+            if (!el || !el.isConnected || el.classList.contains('shooting')) return;
+            const slot = Number(el.dataset.slot || 0);
+            const pos = starSlots[slot];
+            el.classList.add('shooting');
+
             ensureAudio();
             chimeSound();
             popSound();
 
-            burstSparkles(startX, startY, 20);
+            const x = pos.x, y = pos.y;
+            burstSparkles(x, y, 16);
+            showSurprise(x, y);
 
             // Shoot off in a random direction, shrinking as it goes
             const dir = Math.random() * Math.PI * 2;
-            const dist = Math.hypot(window.innerWidth, window.innerHeight) + 200;
-            const dx = Math.cos(dir) * dist;
-            const dy = Math.sin(dir) * dist;
+            const dx = Math.cos(dir), dy = Math.sin(dir);
+            const dist = 900;
+            const deg = dir * 180 / Math.PI;
 
-            // Sparkle trail: soft glowing dots left behind along the star's path
-            const trailDuration = 800;
-            const dots = 12;
-            for (let i = 0; i < dots; i++) {
-                const frac = (i + 1) / dots;
-                const delay = frac * trailDuration * 0.7;
-                const d = document.createElement('div');
-                d.className = 'sparkle';
-                const sz = 4 + Math.random() * 5;
-                d.style.width = d.style.height = sz + 'px';
-                d.style.left = (startX + dx * frac - sz / 2) + 'px';
-                d.style.top = (startY + dy * frac - sz / 2) + 'px';
-                d.style.background = sparkleColors[Math.floor(Math.random() * sparkleColors.length)];
-                d.style.opacity = '0';
-                document.body.appendChild(d);
-                d.animate([
+            // Glowing streak trailing behind the star
+            const streak = svgEl('g', { class: 'streak', transform: `translate(${x} ${y}) rotate(${deg.toFixed(1)})` });
+            const sart = svgEl('g', { class: 'streak-art' });
+            sart.appendChild(svgEl('line', {
+                x1: 0, y1: 0, x2: -190, y2: 0,
+                stroke: 'url(#streakGrad)', 'stroke-width': 14, 'stroke-linecap': 'round'
+            }));
+            sart.appendChild(svgEl('line', {
+                x1: -10, y1: 0, x2: -90, y2: 0,
+                stroke: '#FFFFFF', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9
+            }));
+            streak.appendChild(sart);
+            fxLayer.appendChild(streak);
+            const streakAnim = sart.animate([
+                { transform: 'translate(0px, 0px)', opacity: 1 },
+                { transform: `translate(${(dx * 260).toFixed(1)}px, ${(dy * 260).toFixed(1)}px)`, opacity: 0 }
+            ], { duration: 480, easing: 'ease-out' });
+            streakAnim.onfinish = () => streak.remove();
+
+            // Sparkle trail along the path
+            for (let i = 0; i < 12; i++) {
+                const frac = (i + 1) / 12;
+                const d = svgEl('circle', {
+                    class: 'sparkle',
+                    cx: (x + dx * dist * 0.45 * frac).toFixed(1),
+                    cy: (y + dy * dist * 0.45 * frac).toFixed(1),
+                    r: (2 + Math.random() * 3).toFixed(1),
+                    fill: sparkleColors[Math.floor(Math.random() * sparkleColors.length)]
+                });
+                fxLayer.appendChild(d);
+                const a = d.animate([
                     { opacity: 0 },
-                    { opacity: 0.9, offset: 0.15 },
+                    { opacity: 0.9, offset: 0.2 },
                     { opacity: 0 }
-                ], { duration: 450, delay, easing: 'ease-out', fill: 'both' }).onfinish = () => d.remove();
+                ], { duration: 420, delay: frac * 380, fill: 'both', easing: 'ease-out' });
+                a.onfinish = () => d.remove();
             }
 
             // The star itself zooms off while shrinking
-            el.style.animation = 'none';
-            el.animate([
-                { transform: 'translate(0,0) scale(1) rotate(0deg)', opacity: 1 },
-                { transform: `translate(${dx * 0.5}px, ${dy * 0.5}px) scale(0.75) rotate(180deg)`, opacity: 1, offset: 0.5 },
-                { transform: `translate(${dx}px, ${dy}px) scale(0.1) rotate(360deg)`, opacity: 0.9 }
-            ], { duration: trailDuration, easing: 'ease-in' }).onfinish = () => el.remove();
+            const art = el.querySelector('.star-art');
+            art.animate([
+                { transform: 'translate(0px, 0px) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: `translate(${(dx * dist * 0.45).toFixed(1)}px, ${(dy * dist * 0.45).toFixed(1)}px) scale(0.75) rotate(180deg)`, opacity: 1, offset: 0.5 },
+                { transform: `translate(${(dx * dist).toFixed(1)}px, ${(dy * dist).toFixed(1)}px) scale(0.15) rotate(360deg)`, opacity: 0.9 }
+            ], { duration: SHOOT_MS, easing: 'ease-in' });
 
-            // Respawn a new star elsewhere after a moment (never over the moon)
+            // Respawn a fresh star in the same safe slot so there is always something to tap
             setTimeout(() => {
-                let nx, ny, tries = 0;
-                do {
-                    nx = 60 + Math.random() * (window.innerWidth - 120);
-                    ny = 60 + Math.random() * (window.innerHeight * 0.6);
-                    tries++;
-                } while (overlapsMoon(nx, ny, 90) && tries < 30);
-                spawnStar(nx, ny);
-            }, 600);
+                if (el.isConnected) el.remove();
+                spawnStar(slot, true);
+            }, SHOOT_MS + 90);
         }
 
-        // Tap Moon: it smiles bigger and gently wiggles in delight
-        function tapMoon(e) {
-            if (e) e.stopPropagation();
+        let moonReactTimer = null;
+        function tapMoon() {
             ensureAudio();
-            tone(440, 0.15, 'sine', 0.25); tone(880, 0.2, 'sine', 0.2, 0.1);
-            moonEl.classList.remove('react'); void moonEl.offsetWidth; moonEl.classList.add('react');
-            const r = moonEl.getBoundingClientRect();
-            burstSparkles(r.left + r.width / 2, r.top + r.height / 2, 10);
-            setTimeout(() => moonEl.classList.remove('react'), 750);
+            moonSound();
+            moonEl.classList.remove('react');
+            void moonEl.getBoundingClientRect();
+            moonEl.classList.add('react');
+            burstSparkles(460, 190, 14);
+            clearTimeout(moonReactTimer);
+            moonReactTimer = setTimeout(() => moonEl.classList.remove('react'), 750);
         }
-        moonEl.addEventListener('touchstart', tapMoon, {passive: true});
-        moonEl.addEventListener('mousedown', tapMoon);
 
-        // Tap anywhere in the background to create a cute sparkle or quick mini star
-        window.addEventListener('touchstart', e => {
-            if (e.target === exitBtn || e.target.closest('#moon') || e.target.closest('.star-item')) return;
-            e.preventDefault();
-            for (const t of e.changedTouches) {
-                burstSparkles(t.clientX, t.clientY, 8);
-                tone(700 + Math.random() * 400, 0.08, 'sine', 0.15);
+        function inRect(tx, ty, r, pad) {
+            const p = pad || 0;
+            return tx >= r.left - p && tx <= r.right + p && ty >= r.top - p && ty <= r.bottom + p;
+        }
+
+        function checkTap(tx, ty) {
+            if (inRect(tx, ty, moonEl.getBoundingClientRect(), 4)) {
+                tapMoon();
+                return;
             }
-        }, {passive: false});
+            const stars = document.querySelectorAll('.star:not(.shooting)');
+            for (const s of stars) {
+                if (inRect(tx, ty, s.getBoundingClientRect(), 0)) {
+                    shootStar(s);
+                    return;
+                }
+            }
+            // Tapping the night sky makes a happy little sparkle burst
+            const p = clientToSvg(tx, ty);
+            burstSparkles(p.x, p.y, 7);
+            ensureAudio();
+            twinkleSound();
+        }
 
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
+        window.addEventListener('touchstart', e => {
+            if (isExitTarget(e.target)) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) checkTap(t.clientX, t.clientY);
+        }, { passive: false });
         window.addEventListener('mousedown', e => {
-            if (e.target === exitBtn || e.target.closest('#moon') || e.target.closest('.star-item')) return;
-            burstSparkles(e.clientX, e.clientY, 8);
-            tone(700 + Math.random() * 400, 0.08, 'sine', 0.15);
+            if (isExitTarget(e.target)) return;
+            checkTap(e.clientX, e.clientY);
         });
     </script>
 </body>

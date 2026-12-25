@@ -4,10 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Fireworks Tap</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
         body, html {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            touch-action: none;
             /* Solid color (not a gradient): iOS only extends solid colors into
                the bottom safe area of home-screen web apps */
             background-color: #0d1122;
@@ -28,7 +30,7 @@
         /* Fixed full-screen backdrop: inset:0 covers the entire screen including
            safe areas (fixes the white bar at the bottom on home-screen web apps) */
         #bg { position: fixed; inset: 0; z-index: 0; background-color: #0d1122;
-              background: linear-gradient(180deg, #0b1026 0%, #28355e 87%, #0d1122 87%, #0d1122 100%); }
+              background-image: linear-gradient(180deg, #0b1026 0%, #28355e 87%, #0d1122 87%, #0d1122 100%); }
         #exitBtn {
             position: fixed;
             top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -50,7 +52,7 @@
     <div id="bg"></div>
     <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
         <defs>
-            <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
                 <stop offset="0%" stop-color="#0b1026"/>
                 <stop offset="100%" stop-color="#28355e"/>
             </linearGradient>
@@ -62,7 +64,7 @@
         </defs>
 
         <!-- Overscan: paints beyond the viewBox so tall phone screens have no empty bands -->
-        <rect x="-400" y="-400" width="1400" height="1450" fill="url(#nightSky)"/>
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#nightSky)"/>
 
         <!-- Moon -->
         <circle cx="470" cy="150" r="90" fill="url(#moonGlow)" opacity="0.5"/>
@@ -74,12 +76,9 @@
         <!-- Twinkling stars (filled by JS) -->
         <g id="stars"></g>
 
-        <!-- Fireworks layer -->
-        <g id="fx"></g>
-
         <!-- Hills -->
-        <path d="M0,940 Q150,880 300,920 T600,900 L600,1450 L0,1450 Z" fill="#141b33"/>
-        <path d="M0,990 Q200,950 400,985 T600,975 L600,1450 L0,1450 Z" fill="#0d1122"/>
+        <path d="M0,940 Q150,880 300,920 T600,900 L600,4050 L0,4050 Z" fill="#141b33"/>
+        <path d="M0,990 Q200,950 400,985 T600,975 L600,4050 L0,4050 Z" fill="#0d1122"/>
 
         <!-- Little town silhouette -->
         <g fill="#0a0e1c">
@@ -94,6 +93,9 @@
             <rect x="495" y="935" width="10" height="12"/>
             <rect x="518" y="935" width="10" height="12"/>
         </g>
+
+        <!-- Fireworks layer (on top of the hills so rockets and bursts are visible) -->
+        <g id="fx"></g>
     </svg>
 
     <script>
@@ -111,6 +113,7 @@
 
         function startHold(e) {
             e.stopPropagation();
+            if (e.cancelable) e.preventDefault();
             holdStart = Date.now();
             holdTimer = requestAnimationFrame(updateHold);
         }
@@ -125,56 +128,64 @@
             cancelAnimationFrame(holdTimer);
             exitFill.style.height = '0%';
         }
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        exitBtn.addEventListener('touchstart', startHold, { passive: false });
-        exitBtn.addEventListener('touchend', cancelHold);
-        exitBtn.addEventListener('mousedown', startHold);
-        exitBtn.addEventListener('mouseup', cancelHold);
-        exitBtn.addEventListener('mouseleave', cancelHold);
-
-        // Sound
+        // Sound (unlocked on the first real tap; silent until then so the auto demo never trips autoplay rules)
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            try {
+                const buffer = audioCtx.createBuffer(1, 1, 22050);
+                const source = audioCtx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+            } catch (e) {}
         }
-        function playTone(freq, time, dur, type = 'sine', vol = 0.3, endFreq) {
+        function playTone(freq, dur, type = 'sine', vol = 0.3, delay = 0, endFreq) {
+            if (!audioCtx) return;
+            const t = audioCtx.currentTime + delay;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + time);
-            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + time + dur);
-            gain.gain.setValueAtTime(vol, audioCtx.currentTime + time);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + time + dur);
+            osc.frequency.setValueAtTime(freq, t);
+            if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
-            osc.start(audioCtx.currentTime + time);
-            osc.stop(audioCtx.currentTime + time + dur);
+            osc.start(t);
+            osc.stop(t + dur);
         }
-        function noiseBurst(time, dur, vol) {
-            const len = audioCtx.sampleRate * dur;
+        function noiseBurst(dur, vol, delay = 0) {
+            if (!audioCtx) return;
+            const start = audioCtx.currentTime + delay;
+            const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
             const buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
             const data = buffer.getChannelData(0);
             for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
             const src = audioCtx.createBufferSource();
             const gain = audioCtx.createGain();
             src.buffer = buffer;
-            gain.gain.setValueAtTime(vol, audioCtx.currentTime + time);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + time + dur);
+            gain.gain.setValueAtTime(vol, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
             src.connect(gain);
             gain.connect(audioCtx.destination);
-            src.start(audioCtx.currentTime + time);
+            src.start(start);
         }
         function whoosh() {
-            playTone(200, 0, 0.5, 'sine', 0.12, 600);
-            noiseBurst(0, 0.5, 0.06);
+            playTone(220, 0.45, 'sine', 0.14, 0, 680);
+            noiseBurst(0.4, 0.05);
         }
         function boom() {
-            playTone(120, 0, 0.4, 'sine', 0.4, 40);
-            noiseBurst(0, 0.35, 0.25);
+            playTone(130, 0.45, 'sine', 0.42, 0, 38);
+            noiseBurst(0.38, 0.28);
+            noiseBurst(0.16, 0.16, 0.05);
             // sparkle crackle
-            for (let i = 0; i < 5; i++) {
-                playTone(900 + Math.random() * 900, 0.1 + Math.random() * 0.3, 0.06, 'triangle', 0.06);
+            for (let i = 0; i < 6; i++) {
+                playTone(900 + Math.random() * 1000, 0.06, 'triangle', 0.06, 0.08 + Math.random() * 0.32);
             }
         }
 
@@ -201,11 +212,14 @@
         const scene = document.getElementById('scene');
         const fxGroup = document.getElementById('fx');
         const rockets = [], particles = [];
+        const SKY = { minX: 70, maxX: 530, minY: 150, maxY: 760 };
         const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#ff9bdb', '#9b5de5', '#ffffff'];
+
+        function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
         function toView(clientX, clientY) {
             const rect = scene.getBoundingClientRect();
-            const scale = Math.min(rect.width / W, rect.height / H);
+            const scale = Math.min(rect.width / W, rect.height / H) || 1;
             const ox = (rect.width - W * scale) / 2;
             const oy = (rect.height - H * scale) / 2;
             return {
@@ -214,28 +228,57 @@
             };
         }
 
-        function launch(tx, ty) {
-            ensureAudio();
-            ty = Math.max(140, Math.min(ty, 780));
-            const startX = Math.max(60, Math.min(tx, W - 60)) + (Math.random() - 0.5) * 80;
-            const el = document.createElementNS(NS, 'circle');
-            el.setAttribute('r', 5);
-            el.setAttribute('fill', '#ffd166');
-            fxGroup.appendChild(el);
+        function launch(tx, ty, withSound = true) {
+            if (withSound) {
+                ensureAudio();
+                whoosh();
+            }
+            // Keep the burst inside the visible night sky even if the tap was
+            // in the safe-area bands or outside the scene box.
+            tx = clamp(tx, SKY.minX, SKY.maxX);
+            ty = clamp(ty, SKY.minY, SKY.maxY);
+            const startX = clamp(tx + (Math.random() - 0.5) * 60, 50, W - 50);
+            const g = document.createElementNS(NS, 'g');
+            g.setAttribute('class', 'rocket');
+            g.setAttribute('data-tx', tx.toFixed(1));
+            g.setAttribute('data-ty', ty.toFixed(1));
+            const trail = document.createElementNS(NS, 'line');
+            trail.setAttribute('class', 'rocket-trail');
+            trail.setAttribute('stroke', '#ffd166');
+            trail.setAttribute('stroke-width', '4');
+            trail.setAttribute('stroke-linecap', 'round');
+            trail.setAttribute('opacity', '0.7');
+            const head = document.createElementNS(NS, 'circle');
+            head.setAttribute('class', 'rocket-head');
+            head.setAttribute('r', '6');
+            head.setAttribute('fill', '#fff3b0');
+            head.setAttribute('stroke', '#ffd166');
+            head.setAttribute('stroke-width', '3');
+            g.appendChild(trail);
+            g.appendChild(head);
+            fxGroup.appendChild(g);
             rockets.push({
-                el, x: startX, y: 980,
-                tx: startX + (tx - startX) * 0.6, ty,
+                el: g, trail, head,
+                x: startX, y: 990,
+                tx, ty,
                 t: 0, dur: 55 + Math.random() * 20,
                 color: colors[Math.floor(Math.random() * colors.length)]
             });
-            whoosh();
         }
 
         function burst(x, y, color) {
             boom();
-            const n = 30;
+            // Bright centre flash
+            const flash = document.createElementNS(NS, 'circle');
+            flash.setAttribute('class', 'spark flash');
+            flash.setAttribute('fill', '#ffffff');
+            fxGroup.appendChild(flash);
+            particles.push({ el: flash, x, y, life: 1, decay: 0.09, flash: true });
+            // Colourful sparks
+            const n = 32;
             for (let i = 0; i < n; i++) {
                 const el = document.createElementNS(NS, 'circle');
+                el.setAttribute('class', 'spark');
                 el.setAttribute('r', 3 + Math.random() * 4);
                 el.setAttribute('fill', i % 4 === 0 ? '#ffffff' : color);
                 fxGroup.appendChild(el);
@@ -250,26 +293,33 @@
             }
         }
 
-        let frame = 0;
-        function tick() {
-            frame++;
+        // Time-based animation (dt measured in 60fps frames) so fireworks play at
+        // the same speed on 60Hz and 120Hz ProMotion screens.
+        let lastTime = performance.now();
+        function tick(now) {
+            const dt = Math.min(50, Math.max(0, now - lastTime)) / (1000 / 60);
+            lastTime = now;
             // stars twinkle
             for (const s of stars) {
-                s.phase += s.speed;
+                s.phase += s.speed * dt;
                 s.el.setAttribute('cx', s.x);
                 s.el.setAttribute('cy', s.y);
                 s.el.setAttribute('r', s.r);
-                s.el.setAttribute('opacity', 0.4 + Math.abs(Math.sin(s.phase)) * 0.6);
+                s.el.setAttribute('opacity', (0.4 + Math.abs(Math.sin(s.phase)) * 0.6).toFixed(3));
             }
             // rockets fly
             for (let i = rockets.length - 1; i >= 0; i--) {
                 const r = rockets[i];
-                r.t++;
-                const p = r.t / r.dur;
-                r.x += (r.tx - r.x) * 0.08;
-                r.y = 980 + (r.ty - 980) * (p * p);
-                r.el.setAttribute('cx', r.x);
-                r.el.setAttribute('cy', r.y);
+                r.t += dt;
+                const p = Math.min(1, r.t / r.dur);
+                r.x += (r.tx - r.x) * (1 - Math.pow(0.92, dt));
+                r.y = 990 + (r.ty - 990) * (p * p);
+                r.head.setAttribute('cx', r.x.toFixed(1));
+                r.head.setAttribute('cy', r.y.toFixed(1));
+                r.trail.setAttribute('x1', r.x.toFixed(1));
+                r.trail.setAttribute('y1', r.y.toFixed(1));
+                r.trail.setAttribute('x2', r.x.toFixed(1));
+                r.trail.setAttribute('y2', (r.y + 34).toFixed(1));
                 if (p >= 1) {
                     r.el.remove();
                     rockets.splice(i, 1);
@@ -279,35 +329,59 @@
             // particles fall & fade
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
-                p.x += p.vx; p.y += p.vy;
-                p.vy += 0.06; p.vx *= 0.99;
-                p.life -= p.decay;
+                if (p.flash) {
+                    p.life -= p.decay * dt;
+                    if (p.life <= 0) {
+                        p.el.remove();
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    p.el.setAttribute('cx', p.x);
+                    p.el.setAttribute('cy', p.y);
+                    p.el.setAttribute('r', (8 + (1 - p.life) * 44).toFixed(1));
+                    p.el.setAttribute('opacity', (p.life * 0.9).toFixed(3));
+                    continue;
+                }
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 0.06 * dt;
+                p.vx *= Math.pow(0.99, dt);
+                p.life -= p.decay * dt;
                 if (p.life <= 0) {
                     p.el.remove();
                     particles.splice(i, 1);
                 } else {
-                    p.el.setAttribute('cx', p.x);
-                    p.el.setAttribute('cy', p.y);
-                    p.el.setAttribute('opacity', p.life);
+                    p.el.setAttribute('cx', p.x.toFixed(1));
+                    p.el.setAttribute('cy', p.y.toFixed(1));
+                    p.el.setAttribute('opacity', p.life.toFixed(3));
                 }
             }
             requestAnimationFrame(tick);
         }
-        tick();
+        requestAnimationFrame(tick);
 
-        const tap = (clientX, clientY) => {
-            const v = toView(clientX, clientY);
-            launch(v.x, v.y);
-        };
-        scene.addEventListener('touchstart', (e) => {
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
+
+        // Listen on window so taps in the letterboxed/safe-area bands and
+        // anywhere on the backdrop still launch a firework.
+        window.addEventListener('touchstart', (e) => {
+            if (isExitTarget(e.target)) return;
             e.preventDefault();
-            const t = e.touches[0];
-            tap(t.clientX, t.clientY);
+            for (const t of e.changedTouches) {
+                const v = toView(t.clientX, t.clientY);
+                launch(v.x, v.y, true);
+            }
         }, { passive: false });
-        scene.addEventListener('mousedown', (e) => tap(e.clientX, e.clientY));
+        window.addEventListener('mousedown', (e) => {
+            if (isExitTarget(e.target)) return;
+            const v = toView(e.clientX, e.clientY);
+            launch(v.x, v.y, true);
+        });
 
         // One automatic firework after load so toddlers see what happens
-        setTimeout(() => launch(300 + (Math.random() - 0.5) * 200, 280 + Math.random() * 200), 900);
+        setTimeout(() => launch(300 + (Math.random() - 0.5) * 200, 280 + Math.random() * 200, false), 900);
     </script>
 </body>
 </html>

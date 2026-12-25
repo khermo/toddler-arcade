@@ -46,7 +46,8 @@
             transform-origin: center;
             transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        .choice { cursor: pointer; }
+        .choice { cursor: pointer; transition: opacity 0.22s ease; }
+        .choice.hidden { opacity: 0; }
         .choice.wrong .choice-art { animation: shake 0.4s ease-in-out; }
         @keyframes shake {
             0%, 100% { transform: translateX(0) rotate(0deg); }
@@ -262,12 +263,15 @@
         let currentTarget = null;
         let locked = true;
         let advanceTimer = null;
+        let revealTimer = null;
 
         function nextRound() {
-            locked = false;
+            locked = true;
             clearTimeout(advanceTimer);
+            clearTimeout(revealTimer);
             choices.forEach(c => {
                 c.el.classList.remove('wrong', 'correct');
+                c.el.classList.add('hidden');
                 c.artEl.style.transform = 'scale(0.82)';
             });
 
@@ -289,9 +293,16 @@
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     swatchArt.style.transform = 'scale(1)';
-                    choices.forEach(c => { c.artEl.style.transform = 'scale(1)'; });
                 });
             });
+
+            revealTimer = setTimeout(() => {
+                choices.forEach(c => {
+                    c.el.classList.remove('hidden');
+                    c.artEl.style.transform = 'scale(1)';
+                });
+                locked = false;
+            }, 2000);
         }
 
         function handlePick(index) {

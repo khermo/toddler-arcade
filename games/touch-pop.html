@@ -2,28 +2,186 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Animal Pop</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; transition: background-color 1.5s; }
-        canvas { display: block; width: 100%; height: 100%; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: #7FD4FF;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        /* Fixed full-screen backdrop: covers the entire screen including iOS safe areas */
+        #bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: linear-gradient(180deg, #7FD4FF 0%, #7FD4FF 12%, #DFF6FF 42%, #A8E06A 56%, #6CC94A 78%, #6CC94A 100%);
+            transition: background 0.8s ease;
+        }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         #exitBtn {
-            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 14px);
+            left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 52px; height: 52px;
             border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
             z-index: 100; overflow: hidden;
         }
         #exitFill {
             position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
             background: rgba(255, 89, 94, 0.7); z-index: -1;
         }
+
+        /* Animal bubble targets */
+        .pop-target { cursor: pointer; }
+        .pop-art {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: idleFloat 2.8s ease-in-out infinite;
+        }
+        #targets .pop-target:nth-child(2) .pop-art { animation-delay: -0.7s; }
+        #targets .pop-target:nth-child(3) .pop-art { animation-delay: -1.4s; }
+        #targets .pop-target:nth-child(4) .pop-art { animation-delay: -2.1s; }
+        @keyframes idleFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-6px) scale(1.03); }
+        }
+        .pop-target.popped { pointer-events: none; }
+        .pop-target.popped .pop-art {
+            animation: popBurst 0.42s cubic-bezier(0.3, 0.9, 0.4, 1) forwards;
+        }
+        @keyframes popBurst {
+            0% { transform: scale(1) rotate(0deg); opacity: 1; }
+            40% { transform: scale(1.28) rotate(12deg); opacity: 1; }
+            100% { transform: scale(0.05) rotate(-40deg); opacity: 0; }
+        }
+        .pop-target.born .pop-art {
+            animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.1); opacity: 0; }
+            70% { transform: scale(1.12); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .bubble-emoji {
+            font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+            pointer-events: none;
+        }
+
+        /* Bonus bubble spawned by tapping open sky */
+        .pop-float {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: floatAway 1.15s ease-out forwards;
+            pointer-events: none;
+        }
+        @keyframes floatAway {
+            0% { transform: translateY(0) scale(0.5); opacity: 0; }
+            18% { transform: translateY(-14px) scale(1.08); opacity: 1; }
+            100% { transform: translateY(-150px) scale(0.85); opacity: 0; }
+        }
     </style>
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <canvas id="c"></canvas>
+    <div id="bg"></div>
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
+                <stop id="stopTop" offset="0%" stop-color="#7FD4FF"/>
+                <stop id="stopTop2" offset="12%" stop-color="#7FD4FF"/>
+                <stop id="stopMid" offset="42%" stop-color="#DFF6FF"/>
+                <stop id="stopBack" offset="56%" stop-color="#A8E06A"/>
+                <stop id="stopFront" offset="78%" stop-color="#6CC94A"/>
+                <stop id="stopEnd" offset="100%" stop-color="#6CC94A"/>
+            </linearGradient>
+            <filter id="softShadow" x="-40%" y="-30%" width="180%" height="180%">
+                <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#1F5E1A" flood-opacity="0.28"/>
+            </filter>
+        </defs>
+
+        <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#skyGrad)"/>
+
+        <!-- Rolling hills -->
+        <path id="hillBackPath" d="M -3000 735 Q 120 645 420 725 T 3600 710 L 3600 4050 L -3000 4050 Z" fill="#A8E06A"/>
+        <path id="hillFrontPath" d="M -3000 880 Q 150 790 470 875 T 3600 860 L 3600 4050 L -3000 4050 Z" fill="#6CC94A"/>
+
+        <!-- Smiling sun (top right) -->
+        <g id="sun" transform="translate(468 132) scale(1.35)" pointer-events="none">
+            <g stroke="#F2A900" stroke-width="5" stroke-linecap="round">
+                <line x1="80" y1="50" x2="90" y2="50"/>
+                <line x1="71" y1="71" x2="78" y2="78"/>
+                <line x1="50" y1="80" x2="50" y2="90"/>
+                <line x1="29" y1="71" x2="22" y2="78"/>
+                <line x1="20" y1="50" x2="10" y2="50"/>
+                <line x1="29" y1="29" x2="22" y2="22"/>
+                <line x1="50" y1="20" x2="50" y2="10"/>
+                <line x1="71" y1="29" x2="78" y2="22"/>
+            </g>
+            <circle cx="50" cy="50" r="24" fill="#FFD93D" stroke="#E8A200" stroke-width="3"/>
+            <circle cx="43" cy="46" r="3" fill="#8A5A00"/>
+            <circle cx="57" cy="46" r="3" fill="#8A5A00"/>
+            <path d="M 42 55 Q 50 62 58 55" fill="none" stroke="#8A5A00" stroke-width="3" stroke-linecap="round"/>
+        </g>
+
+        <!-- Puffy clouds -->
+        <g pointer-events="none">
+            <g transform="translate(35 218) scale(1.4)">
+                <path d="M 20 48 Q 6 48 6 36 Q 6 24 20 24 Q 22 10 38 10 Q 52 10 56 20 Q 62 12 74 14 Q 88 16 88 28 Q 104 28 104 38 Q 104 48 90 48 Z" fill="#FFFFFF" stroke="#BFE3FF" stroke-width="2.5"/>
+            </g>
+            <g transform="translate(330 190) scale(1.15)">
+                <path d="M 20 48 Q 6 48 6 36 Q 6 24 20 24 Q 22 10 38 10 Q 52 10 56 20 Q 62 12 74 14 Q 88 16 88 28 Q 104 28 104 38 Q 104 48 90 48 Z" fill="#FFFFFF" stroke="#BFE3FF" stroke-width="2.5"/>
+            </g>
+        </g>
+
+        <!-- Flowers on the front hill -->
+        <g pointer-events="none">
+            <g transform="translate(72 946)">
+                <line x1="0" y1="0" x2="0" y2="42" stroke="#3E8E2E" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="-14" cy="-6" r="11" fill="#FF9EB5"/>
+                <circle cx="14" cy="-6" r="11" fill="#FF9EB5"/>
+                <circle cx="0" cy="-20" r="11" fill="#FF9EB5"/>
+                <circle cx="0" cy="8" r="11" fill="#FF9EB5"/>
+                <circle cx="0" cy="-6" r="9" fill="#FFD93D"/>
+            </g>
+            <g transform="translate(530 960)">
+                <line x1="0" y1="0" x2="0" y2="40" stroke="#3E8E2E" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="-14" cy="-6" r="11" fill="#FFF3B0"/>
+                <circle cx="14" cy="-6" r="11" fill="#FFF3B0"/>
+                <circle cx="0" cy="-20" r="11" fill="#FFF3B0"/>
+                <circle cx="0" cy="8" r="11" fill="#FFF3B0"/>
+                <circle cx="0" cy="-6" r="9" fill="#FF9F1C"/>
+            </g>
+            <g transform="translate(300 1000)">
+                <line x1="0" y1="0" x2="0" y2="34" stroke="#3E8E2E" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="-12" cy="-5" r="9" fill="#CDEBFF"/>
+                <circle cx="12" cy="-5" r="9" fill="#CDEBFF"/>
+                <circle cx="0" cy="-17" r="9" fill="#CDEBFF"/>
+                <circle cx="0" cy="7" r="9" fill="#CDEBFF"/>
+                <circle cx="0" cy="-5" r="8" fill="#FFD93D"/>
+            </g>
+        </g>
+
+        <!-- Persistent animal bubble targets (filled by JS) -->
+        <g id="targets"></g>
+
+        <!-- Bonus bubbles + sparkles (filled by JS) -->
+        <g id="floats" pointer-events="none"></g>
+        <g id="sparkles" pointer-events="none"></g>
+    </svg>
+
     <script>
         // Robust history trap to block iOS swipe-back navigation
         history.pushState(null, '', location.href);
@@ -32,7 +190,7 @@
             history.pushState(null, '', location.href);
         });
 
-                // 3-Second Hold-to-Exit Logic
+        // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
@@ -53,163 +211,329 @@
             cancelAnimationFrame(holdTimer);
             exitFill.style.height = '0%';
         }
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        exitBtn.addEventListener('touchstart', startHold, { passive: false });
-        exitBtn.addEventListener('touchend', cancelHold);
-        exitBtn.addEventListener('mousedown', startHold);
-        exitBtn.addEventListener('mouseup', cancelHold);
-        exitBtn.addEventListener('mouseleave', cancelHold);
+        // Scene helpers
+        const svg = document.getElementById('scene');
+        const targetsLayer = document.getElementById('targets');
+        const floatsLayer = document.getElementById('floats');
+        const sparklesLayer = document.getElementById('sparkles');
+        const bgEl = document.getElementById('bg');
+        const NS = 'http://www.w3.org/2000/svg';
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(NS, tag);
+            for (const k in attrs) el.setAttribute(k, attrs[k]);
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
 
-        // Game Logic
-        const canvas = document.getElementById('c');
-        const ctx = canvas.getContext('2d');
-        let w, h;
-        const resize = () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-        };
-        window.addEventListener('resize', resize);
-        resize();
+        // Audio (unlocked on first tap)
+        let audioCtx = null;
+        let audioUnlocked = false;
+        function ensureAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                if (!audioUnlocked) {
+                    const buffer = audioCtx.createBuffer(1, 1, 22050);
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                    audioUnlocked = true;
+                }
+            } catch (e) {}
+        }
+        function tone(freq, dur, type, vol, delay) {
+            if (!audioCtx) return;
+            try {
+                const t = audioCtx.currentTime + (delay || 0);
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(vol || 0.25, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(t);
+                osc.stop(t + dur);
+            } catch (e) {}
+        }
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+        function playPop() {
+            ensureAudio();
+            const n = notes[Math.floor(Math.random() * notes.length)];
+            tone(n, 0.16, 'triangle', 0.26);
+            tone(n * 1.5, 0.22, 'sine', 0.2, 0.07);
+            tone(n * 2, 0.18, 'sine', 0.12, 0.13);
+        }
+        function playChime() {
+            ensureAudio();
+            const n = notes[Math.floor(Math.random() * notes.length)];
+            tone(n, 0.45, 'sine', 0.22);
+            tone(n * 1.25, 0.5, 'triangle', 0.14, 0.06);
+        }
 
+        // Bright daytime palettes (cycled every 8 pops)
+        const palettes = [
+            { skyTop: '#7FD4FF', skyMid: '#DFF6FF', hillBack: '#A8E06A', hillFront: '#6CC94A' },
+            { skyTop: '#FFB86B', skyMid: '#FFE9C7', hillBack: '#B4DD6B', hillFront: '#77C64F' },
+            { skyTop: '#8BE8D8', skyMid: '#E3FFF8', hillBack: '#9FDB72', hillFront: '#64C257' },
+            { skyTop: '#B9A7FF', skyMid: '#F0E8FF', hillBack: '#A6DE78', hillFront: '#6FC95E' }
+        ];
+        let paletteIndex = 0;
+        function applyPalette(i) {
+            paletteIndex = ((i % palettes.length) + palettes.length) % palettes.length;
+            const p = palettes[paletteIndex];
+            ['stopTop', 'stopTop2'].forEach(id => document.getElementById(id).setAttribute('stop-color', p.skyTop));
+            document.getElementById('stopMid').setAttribute('stop-color', p.skyMid);
+            ['stopBack'].forEach(id => document.getElementById(id).setAttribute('stop-color', p.hillBack));
+            ['stopFront', 'stopEnd'].forEach(id => document.getElementById(id).setAttribute('stop-color', p.hillFront));
+            document.getElementById('hillBackPath').setAttribute('fill', p.hillBack);
+            document.getElementById('hillFrontPath').setAttribute('fill', p.hillFront);
+            bgEl.style.background = `linear-gradient(180deg, ${p.skyTop} 0%, ${p.skyTop} 12%, ${p.skyMid} 42%, ${p.hillBack} 56%, ${p.hillFront} 78%, ${p.hillFront} 100%)`;
+        }
+        applyPalette(0);
+
+        // Emoji + bubble colors
         const emojis = [
             '🐶', '🐱', '🐷', '🐸', '🦁', '🐵', '🦆', '🐝', '🦋', '🐢', '🐠', '🐰',
             '🐻', '🐼', '🐨', '🦊', '🐮', '🐔', '🐘', '🦒', '🦓', '🦛', '🦏', '🦍',
             '🐯', '🐴', '🐑', '🐳', '🐬', '🐙', '🦈', '🦀', '🐧', '🦉', '🐊', '🦩',
             '🚀', '⭐', '🌈', '🍎', '🎈'
         ];
-
-        // Non-repeating shuffle bag
         let emojiBag = [];
         function nextEmoji() {
             if (emojiBag.length === 0) {
                 emojiBag = emojis.slice();
                 for (let i = emojiBag.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
-                    const temp = emojiBag[i];
+                    const tmp = emojiBag[i];
                     emojiBag[i] = emojiBag[j];
-                    emojiBag[j] = temp;
+                    emojiBag[j] = tmp;
                 }
             }
             return emojiBag.pop();
         }
+        const bubbleColors = ['#FF8FA3', '#FFD166', '#7AD7F0', '#B79CED', '#8CE99A', '#FFA94D'];
+        const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF9F1C', '#FF8FA3'];
 
-        const bgColors = ['#1a1a2e', '#16213e', '#1b262c', '#222831', '#2c1e38', '#1e382b'];
-        const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#6A4C93', '#FF9F1C'];
-        let items = [];
+        // Fixed, thumb-reachable slots in scene space (600x1050)
+        const RADIUS = 80;
+        const SLOTS = [
+            { x: 150, y: 430 },
+            { x: 450, y: 430 },
+            { x: 150, y: 760 },
+            { x: 450, y: 760 }
+        ];
+        const HIT_RADIUS = 94;
+
+        const targets = [];
+        let poppedCount = 0;
         let particles = [];
-        let taps = 0;
-        let audioCtx;
-        const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
 
-        function ensureAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            try {
-                const buffer = audioCtx.createBuffer(1, 1, 22050);
-                const source = audioCtx.createBufferSource();
-                source.buffer = buffer;
-                source.connect(audioCtx.destination);
-                source.start(0);
-            } catch(e) {}
-        }
-
-        function chime() {
-            ensureAudio();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.frequency.value = notes[Math.floor(Math.random() * notes.length)];
-            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.7);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.7);
-        }
-
-        function spawn(x, y) {
-            chime();
-            items.push({
-                x,
-                y,
-                emoji: nextEmoji(),
-                size: 10,
-                target: 115 + Math.random() * 35,
-                vx: (Math.random() - 0.5) * 3,
-                vy: -1.5 - Math.random() * 2,
-                alpha: 1,
-                rot: (Math.random() - 0.5) * 0.4
+        function makeTarget(slotIdx) {
+            const slot = SLOTS[slotIdx];
+            const color = bubbleColors[slotIdx % bubbleColors.length];
+            const g = svgEl('g', {
+                class: 'pop-target',
+                'data-slot': slotIdx,
+                transform: `translate(${slot.x} ${slot.y})`
             });
-            for (let i = 0; i < 12; i++) {
-                const a = (Math.PI * 2 / 12) * i;
-                const s = 3 + Math.random() * 4;
-                particles.push({
-                    x,
-                    y,
-                    vx: Math.cos(a) * s,
-                    vy: Math.sin(a) * s,
-                    r: 8 + Math.random() * 8,
-                    color: sparkColors[i % sparkColors.length],
-                    alpha: 1
+            const art = svgEl('g', { class: 'pop-art' });
+            const bubble = svgEl('circle', {
+                class: 'bubble', cx: 0, cy: 0, r: RADIUS, fill: color,
+                stroke: '#FFFFFF', 'stroke-width': 8, filter: 'url(#softShadow)'
+            });
+            const shine = svgEl('ellipse', {
+                class: 'shine', cx: -27, cy: -31, rx: 20, ry: 13, fill: '#FFFFFF',
+                opacity: 0.5, transform: 'rotate(-25 -27 -31)'
+            });
+            const emojiEl = svgEl('text', {
+                class: 'bubble-emoji', x: 0, y: 4, 'text-anchor': 'middle',
+                'dominant-baseline': 'central', 'font-size': 86
+            }, nextEmoji());
+            art.appendChild(bubble);
+            art.appendChild(shine);
+            art.appendChild(emojiEl);
+            g.appendChild(art);
+            targetsLayer.appendChild(g);
+
+            const t = {
+                g, art, bubble, emojiEl, x: slot.x, y: slot.y,
+                color, popped: false, respawnTimer: null, bornTimer: null
+            };
+            targets.push(t);
+            return t;
+        }
+        SLOTS.forEach((_, i) => makeTarget(i));
+
+        // Particles (sparkles + expanding rings)
+        function addParticle(p) {
+            particles.push(p);
+            while (particles.length > 260) {
+                const old = particles.shift();
+                if (old && old.el) old.el.remove();
+            }
+        }
+        function burstSparkles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.4;
+                const speed = 3.2 + Math.random() * 4.8;
+                const r = 6 + Math.random() * 7;
+                const fill = i % 3 === 0 ? '#FFE066' : (i % 3 === 1 ? color : sparkColors[Math.floor(Math.random() * sparkColors.length)]);
+                const el = svgEl('circle', {
+                    cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1),
+                    fill, opacity: 1
+                });
+                sparklesLayer.appendChild(el);
+                addParticle({
+                    kind: 'dot', el, x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r, alpha: 1
                 });
             }
-            if (++taps % 10 === 0) {
-                document.body.style.backgroundColor = bgColors[Math.floor(Math.random() * bgColors.length)];
-            }
+        }
+        function burstRing(x, y, color) {
+            const el = svgEl('circle', {
+                cx: x.toFixed(1), cy: y.toFixed(1), r: RADIUS,
+                fill: 'none', stroke: color, 'stroke-width': 14, opacity: 0.9
+            });
+            sparklesLayer.appendChild(el);
+            addParticle({ kind: 'ring', el, x, y, r: RADIUS, alpha: 0.9 });
         }
 
-        window.addEventListener('touchstart', e => {
-            if (e.target === exitBtn) return;
-            e.preventDefault();
-            for (const t of e.changedTouches) spawn(t.clientX, t.clientY);
-        }, { passive: false });
+        function popTarget(t) {
+            if (t.popped) return;
+            t.popped = true;
+            clearTimeout(t.bornTimer);
+            t.g.classList.remove('born');
+            t.g.classList.add('popped');
+            burstSparkles(t.x, t.y, t.color, 14);
+            burstRing(t.x, t.y, t.color);
+            playPop();
+            poppedCount++;
+            if (poppedCount % 8 === 0) applyPalette(paletteIndex + 1);
+            t.respawnTimer = setTimeout(() => respawnTarget(t), 780);
+        }
 
+        function respawnTarget(t) {
+            if (!t.popped) return;
+            t.popped = false;
+            t.g.classList.remove('popped');
+            t.emojiEl.textContent = nextEmoji();
+            t.color = bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
+            t.bubble.setAttribute('fill', t.color);
+            t.g.classList.remove('born');
+            void t.g.getBoundingClientRect();
+            t.g.classList.add('born');
+            t.bornTimer = setTimeout(() => t.g.classList.remove('born'), 420);
+        }
+
+        function spawnFloat(x, y) {
+            const color = bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
+            const outer = svgEl('g', { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)})` });
+            const inner = svgEl('g', { class: 'pop-float' });
+            inner.appendChild(svgEl('circle', {
+                cx: 0, cy: 0, r: 46, fill: color, stroke: '#FFFFFF', 'stroke-width': 6, opacity: 0.95
+            }));
+            inner.appendChild(svgEl('text', {
+                class: 'bubble-emoji', x: 0, y: 2, 'text-anchor': 'middle',
+                'dominant-baseline': 'central', 'font-size': 52
+            }, nextEmoji()));
+            outer.appendChild(inner);
+            floatsLayer.appendChild(outer);
+            setTimeout(() => outer.remove(), 1250);
+        }
+
+        // Convert screen taps into scene coordinates so every screen size works
+        const tapPoint = svg.createSVGPoint();
+        function clientToScene(clientX, clientY) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return { x: clientX, y: clientY };
+            tapPoint.x = clientX;
+            tapPoint.y = clientY;
+            const p = tapPoint.matrixTransform(ctm.inverse());
+            return { x: p.x, y: p.y };
+        }
+
+        function handleTap(clientX, clientY) {
+            ensureAudio();
+            const p = clientToScene(clientX, clientY);
+            for (const t of targets) {
+                if (t.popped) continue;
+                if (Math.hypot(p.x - t.x, p.y - t.y) <= HIT_RADIUS) {
+                    popTarget(t);
+                    return;
+                }
+            }
+            // Tapping open sky spawns a happy bonus bubble + sparkles
+            const fx = Math.max(75, Math.min(525, p.x));
+            const fy = Math.max(95, Math.min(970, p.y));
+            spawnFloat(fx, fy);
+            burstSparkles(fx, fy, '#FFCA3A', 8);
+            playChime();
+        }
+
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
+        let lastTouchAt = 0;
+        window.addEventListener('touchstart', e => {
+            if (isExitTarget(e.target)) return;
+            e.preventDefault();
+            lastTouchAt = Date.now();
+            for (const t of e.changedTouches) handleTap(t.clientX, t.clientY);
+        }, { passive: false });
         window.addEventListener('mousedown', e => {
-            if (e.target !== exitBtn) spawn(e.clientX, e.clientY);
+            if (isExitTarget(e.target)) return;
+            if (Date.now() - lastTouchAt < 600) return;
+            handleTap(e.clientX, e.clientY);
         });
 
-        function loop() {
-            ctx.clearRect(0, 0, w, h);
+        // Sparkle / ring animation
+        let last = performance.now();
+        function loop(ts) {
+            const dt = Math.min(2.5, Math.max(0, (ts - last) / 16.667)) || 1;
+            last = ts;
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.alpha -= 0.025;
-                p.r *= 0.96;
-                if (p.alpha <= 0) {
-                    particles.splice(i, 1);
-                    continue;
+                if (p.kind === 'ring') {
+                    p.r += 9 * dt;
+                    p.alpha -= 0.06 * dt;
+                    if (p.alpha <= 0) {
+                        p.el.remove();
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    p.el.setAttribute('r', p.r.toFixed(1));
+                    p.el.setAttribute('opacity', Math.max(0, p.alpha).toFixed(2));
+                    p.el.setAttribute('stroke-width', Math.max(1, 14 * p.alpha).toFixed(1));
+                } else {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vy += 0.14 * dt;
+                    p.vx *= Math.pow(0.97, dt);
+                    p.vy *= Math.pow(0.98, dt);
+                    p.alpha -= 0.03 * dt;
+                    p.r *= Math.pow(0.965, dt);
+                    if (p.alpha <= 0) {
+                        p.el.remove();
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    p.el.setAttribute('cx', p.x.toFixed(1));
+                    p.el.setAttribute('cy', p.y.toFixed(1));
+                    p.el.setAttribute('r', Math.max(0.5, p.r).toFixed(1));
+                    p.el.setAttribute('opacity', Math.max(0, p.alpha).toFixed(2));
                 }
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            for (let i = items.length - 1; i >= 0; i--) {
-                const it = items[i];
-                it.size += (it.target - it.size) * 0.15;
-                it.x += it.vx;
-                it.y += it.vy;
-                it.alpha -= 0.008;
-                if (it.alpha <= 0) {
-                    items.splice(i, 1);
-                    continue;
-                }
-                ctx.save();
-                ctx.globalAlpha = it.alpha;
-                ctx.translate(it.x, it.y);
-                ctx.rotate(it.rot);
-                ctx.font = Math.floor(it.size) + 'px sans-serif';
-                ctx.fillText(it.emoji, 0, 0);
-                ctx.restore();
             }
             requestAnimationFrame(loop);
         }
-        loop();
+        requestAnimationFrame(loop);
     </script>
 </body>
 </html>
