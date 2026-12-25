@@ -2,28 +2,122 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Magic Light Switch</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #111827; transition: background-color 0.5s; }
-        canvas { display: block; width: 100%; height: 100%; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+            background: #1b1d36;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        /* Fixed full-screen backdrop: covers the entire screen including iOS safe areas */
+        #bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: linear-gradient(180deg, #1b1d36 0%, #262a4d 55%, #30345c 100%);
+        }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         #exitBtn {
-            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 14px);
+            left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 52px; height: 52px;
             border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
             z-index: 100; overflow: hidden;
         }
         #exitFill {
             position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
             background: rgba(255, 89, 94, 0.7); z-index: -1;
         }
+
+        /* Hanging bulbs */
+        .lamp .cord { stroke: #4a5078; stroke-width: 5; stroke-linecap: round; }
+        .lamp .socket { fill: #3c4268; stroke: #5a6291; stroke-width: 3; }
+        .lamp .glow, .lamp .bulb, .lamp .highlight {
+            transition: opacity 0.25s ease, fill 0.25s ease, stroke 0.25s ease;
+        }
+        .lamp .glow { fill: var(--c); opacity: 0; pointer-events: none; }
+        .lamp.on .glow { opacity: 0.55; }
+        .lamp .bulb { fill: #3b4166; stroke: #5b6394; stroke-width: 5; }
+        .lamp.on .bulb { fill: var(--c); stroke: #ffffff; }
+        .lamp .highlight { fill: #ffffff; opacity: 0.16; }
+        .lamp.on .highlight { opacity: 0.58; }
+        .lamp.pop .bulb {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: bulbPop 0.35s ease;
+        }
+        @keyframes bulbPop {
+            0%   { transform: scale(1); }
+            45%  { transform: scale(1.12); }
+            100% { transform: scale(1); }
+        }
+
+        /* Wall switches */
+        .lamp .plate { fill: #eef0f7; stroke: var(--c); stroke-width: 6; transition: fill 0.25s ease; }
+        .lamp.on .plate { fill: #ffffff; }
+        .lamp .screw { fill: #a7aec8; }
+        .lamp .slot { stroke: #6f7690; stroke-width: 2.5; stroke-linecap: round; }
+        .lamp .opening { fill: #c8cee2; stroke: #99a1be; stroke-width: 3; }
+        .lamp .toggle {
+            fill: #9aa1ba; stroke: #6f7690; stroke-width: 3;
+            transform: translateY(46px);
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), fill 0.2s ease, stroke 0.2s ease;
+        }
+        .lamp.on .toggle { transform: translateY(0); fill: var(--c); stroke: #ffffff; }
     </style>
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <canvas id="c"></canvas>
+    <div id="bg"></div>
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <defs>
+            <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1b1d36"/>
+                <stop offset="55%" stop-color="#262a4d"/>
+                <stop offset="100%" stop-color="#30345c"/>
+            </linearGradient>
+            <filter id="glowBlur" x="-100%" y="-100%" width="300%" height="300%">
+                <feGaussianBlur stdDeviation="24"/>
+            </filter>
+            <filter id="softShadow" x="-40%" y="-30%" width="180%" height="180%">
+                <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#000000" flood-opacity="0.35"/>
+            </filter>
+        </defs>
+
+        <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#wall)"/>
+
+        <!-- Ceiling trim -->
+        <rect x="-3000" y="-3000" width="6600" height="3058" fill="#15172c"/>
+        <rect x="-3000" y="54" width="6600" height="8" fill="#3a3f6b"/>
+
+        <!-- Baseboard + floor -->
+        <rect x="-3000" y="920" width="6600" height="5120" fill="#222544"/>
+        <rect x="-3000" y="916" width="6600" height="8" fill="#3d4375"/>
+
+        <!-- Warm ambience when lights are on -->
+        <rect id="ambient" x="-3000" y="-3000" width="6600" height="7050" fill="#FFD98A" opacity="0" pointer-events="none"/>
+
+        <!-- Bulbs + switches (filled by JS) -->
+        <g id="lamps"></g>
+
+        <!-- Sparkles (filled by JS) -->
+        <g id="sparkles" pointer-events="none"></g>
+    </svg>
+
     <script>
         // Robust history trap to block iOS swipe-back navigation
         history.pushState(null, '', location.href);
@@ -53,59 +147,25 @@
             cancelAnimationFrame(holdTimer);
             exitFill.style.height = '0%';
         }
+        ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
+        ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        exitBtn.addEventListener('touchstart', startHold, { passive: false });
-        exitBtn.addEventListener('touchend', cancelHold);
-        exitBtn.addEventListener('mousedown', startHold);
-        exitBtn.addEventListener('mouseup', cancelHold);
-        exitBtn.addEventListener('mouseleave', cancelHold);
+        // Scene helpers
+        const svg = document.getElementById('scene');
+        const lampsLayer = document.getElementById('lamps');
+        const sparklesLayer = document.getElementById('sparkles');
+        const ambient = document.getElementById('ambient');
+        const NS = 'http://www.w3.org/2000/svg';
+        const W = 600, H = 1050;
 
-        // Game Logic: One row of hanging bulbs at top, one row of wide US wall switches at bottom
-        const canvas = document.getElementById('c');
-        const ctx = canvas.getContext('2d');
-        let w, h;
-
-        const resize = () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-            setupLamps();
-        };
-        window.addEventListener('resize', resize);
-
-        const lampData = [
-            { color: '#FF595E', name: 'Red', note: 523.25 },   // C5
-            { color: '#FFCA3A', name: 'Yellow', note: 587.33 },// D5
-            { color: '#8AC926', name: 'Green', note: 659.25 }, // E5
-            { color: '#1982C4', name: 'Blue', note: 783.99 },  // G5
-            { color: '#6A4C93', name: 'Purple', note: 880.00 },// A5
-            { color: '#FF924C', name: 'Orange', note: 1046.50 }// C6
-        ];
-
-        let lamps = [];
-        let particles = [];
-
-        function setupLamps() {
-            lamps = [];
-            // Optimize for 6.3" phone screen in portrait (e.g. 4 or 5 lamps in a single top row)
-            const count = w < 600 ? 4 : 6;
-            const spacing = w / (count + 1);
-
-            for (let i = 0; i < count; i++) {
-                const data = lampData[i];
-                lamps.push({
-                    id: i,
-                    x: spacing * (i + 1),
-                    lampY: h * 0.28,
-                    switchY: h * 0.75,
-                    radius: Math.min(48, w / (count * 2.2)),
-                    color: data.color,
-                    note: data.note,
-                    on: false,
-                    glowIntensity: 0
-                });
-            }
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(NS, tag);
+            for (const k in attrs) el.setAttribute(k, attrs[k]);
+            if (text !== undefined) el.textContent = text;
+            return el;
         }
 
+        // Audio
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -116,197 +176,201 @@
                 source.buffer = buffer;
                 source.connect(audioCtx.destination);
                 source.start(0);
-            } catch(e) {}
+            } catch (e) {}
         }
         function playChime(freq) {
             ensureAudio();
-            
+            const now = audioCtx.currentTime;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = 'triangle';
-            osc.frequency.value = freq;
-
-            const now = audioCtx.currentTime;
+            osc.frequency.setValueAtTime(freq, now);
             gain.gain.setValueAtTime(0.3, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
-
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start(now);
             osc.stop(now + 0.8);
         }
 
+        // Layout
+        const lampData = [
+            { color: '#FF595E', note: 523.25 }, // C5
+            { color: '#FFCA3A', note: 587.33 }, // D5
+            { color: '#8AC926', note: 659.25 }, // E5
+            { color: '#1982C4', note: 783.99 }  // G5
+        ];
+        const LAMP_X = [90, 230, 370, 510];
+        const BULB_Y = 285;
+        const SWITCH_Y = 790;
+        const lamps = [];
+        const particles = [];
+
+        function buildLamps() {
+            lampData.forEach((data, i) => {
+                const x = LAMP_X[i];
+                const g = svgEl('g', { class: 'lamp', 'data-index': i });
+                g.style.setProperty('--c', data.color);
+
+                // Hanging cord + socket
+                g.appendChild(svgEl('line', {
+                    class: 'cord', x1: x, y1: 58, x2: x, y2: 194
+                }));
+                g.appendChild(svgEl('rect', {
+                    class: 'socket', x: x - 20, y: 190, width: 40, height: 34, rx: 8
+                }));
+
+                // Glow + bulb
+                g.appendChild(svgEl('circle', {
+                    class: 'glow', cx: x, cy: BULB_Y, r: 132, filter: 'url(#glowBlur)'
+                }));
+                g.appendChild(svgEl('circle', {
+                    class: 'bulb', cx: x, cy: BULB_Y, r: 54
+                }));
+                g.appendChild(svgEl('ellipse', {
+                    class: 'highlight', cx: x - 18, cy: BULB_Y - 20, rx: 16, ry: 11,
+                    transform: `rotate(-25 ${x - 18} ${BULB_Y - 20})`
+                }));
+
+                // Big wall switch plate
+                const sw = svgEl('g', { class: 'switch', transform: `translate(${x} ${SWITCH_Y})` });
+                sw.appendChild(svgEl('rect', {
+                    class: 'plate', x: -59, y: -90, width: 118, height: 180, rx: 18,
+                    filter: 'url(#softShadow)'
+                }));
+                sw.appendChild(svgEl('circle', { class: 'screw', cx: 0, cy: -66, r: 5.5 }));
+                sw.appendChild(svgEl('line', { class: 'slot', x1: -4, y1: -66, x2: 4, y2: -66 }));
+                sw.appendChild(svgEl('circle', { class: 'screw', cx: 0, cy: 66, r: 5.5 }));
+                sw.appendChild(svgEl('line', { class: 'slot', x1: -4, y1: 66, x2: 4, y2: 66 }));
+                sw.appendChild(svgEl('rect', {
+                    class: 'opening', x: -27, y: -48, width: 54, height: 96, rx: 12
+                }));
+                sw.appendChild(svgEl('rect', {
+                    class: 'toggle', x: -18, y: -44, width: 36, height: 42, rx: 9
+                }));
+                g.appendChild(sw);
+
+                lampsLayer.appendChild(g);
+                lamps.push({
+                    g, x, color: data.color, note: data.note, on: false,
+                    popTimer: null
+                });
+            });
+        }
+        buildLamps();
+
+        function burstSparkles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 / count) * i + (Math.random() - 0.5) * 0.5;
+                const speed = 2.5 + Math.random() * 4.5;
+                const r = 5 + Math.random() * 6;
+                const fill = i % 3 === 0 ? '#FFE9A8' : color;
+                const el = svgEl('circle', {
+                    cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1),
+                    fill, opacity: 1
+                });
+                sparklesLayer.appendChild(el);
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r, alpha: 1, el
+                });
+            }
+        }
+
+        function updateAmbient() {
+            const onCount = lamps.filter(l => l.on).length;
+            ambient.setAttribute('opacity', (onCount * 0.05).toFixed(2));
+        }
+
         function triggerLamp(lamp) {
             lamp.on = !lamp.on;
+            lamp.g.classList.toggle('on', lamp.on);
+            lamp.g.classList.remove('pop');
+            void lamp.g.getBoundingClientRect();
+            lamp.g.classList.add('pop');
+            clearTimeout(lamp.popTimer);
+            lamp.popTimer = setTimeout(() => lamp.g.classList.remove('pop'), 380);
+
             if (lamp.on) {
-                lamp.glowIntensity = 1;
                 playChime(lamp.note);
-
-                // Spawn sparkles around the bulb
-                for (let i = 0; i < 15; i++) {
-                    const angle = (Math.PI * 2 / 15) * i;
-                    const speed = 2 + Math.random() * 4;
-                    particles.push({
-                        x: lamp.x,
-                        y: lamp.lampY,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
-                        r: 5 + Math.random() * 5,
-                        color: lamp.color,
-                        alpha: 1
-                    });
-                }
+                burstSparkles(lamp.x, BULB_Y, lamp.color, 18);
             } else {
-                lamp.glowIntensity = 0;
-                playChime(lamp.note * 0.75);
+                playChime(lamp.note * 0.7);
+                burstSparkles(lamp.x, BULB_Y, lamp.color, 8);
             }
+            updateAmbient();
         }
 
-        function handleTouch(clientX, clientY) {
-            for (let lamp of lamps) {
-                // Generous touch target for wide US wall switch plate
-                const count = lamps.length;
-                const swW = Math.max(55, w / (count * 1.6));
-                const swH = swW * 1.8;
-                const dxSwitch = clientX - lamp.x;
-                const dySwitch = clientY - lamp.switchY;
+        // Convert screen taps into scene coordinates so every screen size works
+        const tapPoint = svg.createSVGPoint();
+        function clientToScene(clientX, clientY) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return { x: clientX, y: clientY };
+            tapPoint.x = clientX;
+            tapPoint.y = clientY;
+            const p = tapPoint.matrixTransform(ctm.inverse());
+            return { x: p.x, y: p.y };
+        }
 
-                if (Math.abs(dxSwitch) < swW && Math.abs(dySwitch) < swH) {
+        function handleTap(clientX, clientY) {
+            const p = clientToScene(clientX, clientY);
+            // Big forgiving wall-switch targets
+            for (const lamp of lamps) {
+                if (Math.abs(p.x - lamp.x) <= 66 && Math.abs(p.y - SWITCH_Y) <= 112) {
                     triggerLamp(lamp);
-                    break;
+                    return;
+                }
+            }
+            // Tapping the bulb or cord also works
+            for (const lamp of lamps) {
+                if (Math.hypot(p.x - lamp.x, p.y - BULB_Y) <= 84) {
+                    triggerLamp(lamp);
+                    return;
                 }
             }
         }
 
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
         window.addEventListener('touchstart', e => {
-            if (e.target === exitBtn) return;
+            if (isExitTarget(e.target)) return;
             e.preventDefault();
-            for (const t of e.changedTouches) {
-                handleTouch(t.clientX, t.clientY);
-            }
+            for (const t of e.changedTouches) handleTap(t.clientX, t.clientY);
         }, { passive: false });
-
         window.addEventListener('mousedown', e => {
-            if (e.target !== exitBtn) {
-                handleTouch(e.clientX, e.clientY);
-            }
+            if (isExitTarget(e.target)) return;
+            handleTap(e.clientX, e.clientY);
         });
 
-        resize();
-
-        function loop() {
-            let activeCount = lamps.filter(l => l.on).length;
-            ctx.fillStyle = activeCount > 0 ? '#1f2937' : '#111827';
-            ctx.fillRect(0, 0, w, h);
-
-            // Draw cords from ceiling to lamps
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = '#4b5563';
-            for (let lamp of lamps) {
-                ctx.beginPath();
-                ctx.moveTo(lamp.x, 0);
-                ctx.lineTo(lamp.x, lamp.lampY - lamp.radius);
-                ctx.stroke();
-            }
-
-            // Draw Lamps & Wide US Wall Switches in 1 row each
-            const count = lamps.length;
-            const swW = Math.max(55, w / (count * 1.6));
-            const swH = swW * 1.8;
-
-            for (let lamp of lamps) {
-                if (lamp.glowIntensity > 0) {
-                    lamp.glowIntensity *= 0.96;
-                }
-
-                // 1. Draw Lamp Bulb at Top
-                ctx.save();
-                if (lamp.on) {
-                    const gradient = ctx.createRadialGradient(lamp.x, lamp.lampY, 5, lamp.x, lamp.lampY, lamp.radius * 2.2);
-                    gradient.addColorStop(0, lamp.color);
-                    gradient.addColorStop(1, 'transparent');
-                    ctx.fillStyle = gradient;
-                    ctx.beginPath();
-                    ctx.arc(lamp.x, lamp.lampY, lamp.radius * 2.2, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-                ctx.fillStyle = lamp.on ? lamp.color : '#374151';
-                ctx.beginPath();
-                ctx.arc(lamp.x, lamp.lampY, lamp.radius, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.lineWidth = 4;
-                ctx.strokeStyle = lamp.on ? '#FFFFFF' : '#4b5563';
-                ctx.stroke();
-
-                if (lamp.on) {
-                    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-                    ctx.beginPath();
-                    ctx.arc(lamp.x - lamp.radius * 0.3, lamp.lampY - lamp.radius * 0.3, lamp.radius * 0.25, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.restore();
-
-                // 2. Draw Wide US Wall Switch at Bottom
-                ctx.save();
-                ctx.translate(lamp.x, lamp.switchY);
-
-                // Wall plate
-                ctx.fillStyle = '#f3f4f6';
-                ctx.strokeStyle = lamp.color;
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.roundRect(-swW/2, -swH/2, swW, swH, 14);
-                ctx.fill();
-                ctx.stroke();
-
-                // Screw heads
-                ctx.fillStyle = '#9ca3af';
-                ctx.beginPath();
-                ctx.arc(0, -swH/2 + 14, 3.5, 0, Math.PI * 2);
-                ctx.arc(0, swH/2 - 14, 3.5, 0, Math.PI * 2);
-                ctx.fill();
-
-                // Standard US Toggle Lever (Wide & easy to push)
-                ctx.fillStyle = lamp.on ? '#e5e7eb' : '#9ca3af';
-                ctx.strokeStyle = '#4b5563';
-                ctx.lineWidth = 2.5;
-                
-                const toggleW = swW * 0.45;
-                const toggleH = swH * 0.4;
-                const toggleY = lamp.on ? -toggleH * 0.75 : toggleH * 0.15;
-
-                ctx.beginPath();
-                ctx.roundRect(-toggleW/2, toggleY, toggleW, toggleH, 6);
-                ctx.fill();
-                ctx.stroke();
-
-                ctx.restore();
-            }
-
-            // Particles
+        // Sparkle animation
+        let last = performance.now();
+        function loop(ts) {
+            const dt = Math.min(2.5, Math.max(0, (ts - last) / 16.667)) || 1;
+            last = ts;
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.alpha -= 0.02;
-                p.r *= 0.95;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= Math.pow(0.97, dt);
+                p.vy *= Math.pow(0.97, dt);
+                p.alpha -= 0.032 * dt;
+                p.r *= Math.pow(0.965, dt);
                 if (p.alpha <= 0) {
+                    p.el.remove();
                     particles.splice(i, 1);
                     continue;
                 }
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
+                p.el.setAttribute('cx', p.x.toFixed(1));
+                p.el.setAttribute('cy', p.y.toFixed(1));
+                p.el.setAttribute('r', Math.max(0.5, p.r).toFixed(1));
+                p.el.setAttribute('opacity', Math.max(0, p.alpha).toFixed(2));
             }
-
             requestAnimationFrame(loop);
         }
-        loop();
+        requestAnimationFrame(loop);
     </script>
 </body>
 </html>
