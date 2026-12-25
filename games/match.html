@@ -2,95 +2,116 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Animal Match</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-        body, html {
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background: #1a1a2e; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            display: flex; flex-direction: column; justify-content: space-between;
-            transition: background-color 0.35s ease;
+            background: #F6C97A;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
         }
-        body.wrong-flash { background-color: #5c1922; }
-        body.right-flash { background-color: #194d33; }
-
+        /* Fixed full-screen backdrop: covers the entire screen including iOS safe areas */
+        #bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: linear-gradient(180deg, #CFEAFF 0%, #E8F7FF 42%, #FFE8B8 72%, #F6C97A 100%);
+        }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         #exitBtn {
-            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
-            border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
-            background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 14px);
+            left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 52px; height: 52px;
+            border-radius: 50%; border: 2px solid rgba(255,255,255,0.4);
+            background: rgba(0,0,0,0.3); color: rgba(0,0,0,0.45);
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
             z-index: 100; overflow: hidden;
         }
-        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
-
-        #topZone {
-            flex: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding-top: 30px; gap: 14px;
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
         }
-        #targetCard {
-            width: 190px; height: 190px; border-radius: 40px;
-            background: #16213e; border: 6px solid #FFCA3A;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 120px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+
+        .target-art, .choice-art {
+            transform-box: fill-box;
+            transform-origin: center;
             transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        #animalLabel {
-            color: #FFCA3A; font-size: 28px; font-weight: 800; letter-spacing: 1px;
-        }
-
-        #bottomZone {
-            flex: 1; display: flex; gap: 20px; padding: 10px 20px 40px 20px;
-            align-items: center; justify-content: center;
-        }
-        .choice {
-            flex: 1; max-width: 240px; height: 180px; border-radius: 36px;
-            background: #16213e; border: 5px solid #0f3460;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 105px; box-shadow: 0 10px 24px rgba(0,0,0,0.35);
-            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease, background-color 0.25s, border-color 0.25s;
-        }
-        .choice.hidden {
-            opacity: 0;
-            transform: scale(0.75);
-            pointer-events: none;
-        }
-        .choice:active { transform: scale(0.94); }
-        .choice.wrong {
-            background-color: rgba(255, 89, 94, 0.35);
-            border-color: #FF595E;
-            animation: shake 0.35s;
-        }
-        .choice.correct {
-            background-color: rgba(138, 201, 38, 0.45);
-            border-color: #8AC926;
-            transform: scale(1.08);
-        }
-
+        .choice { cursor: pointer; }
+        .choice .choice-rect { transition: fill 0.2s ease, stroke 0.2s ease, stroke-width 0.2s ease; }
+        .choice.wrong .choice-art { animation: shake 0.4s ease-in-out; }
+        .choice.wrong .choice-rect { fill: #FFF2F2; stroke: #FF8A8A; }
+        .choice.correct .choice-rect { fill: #EAFBEA; stroke: #43B04A; stroke-width: 13; }
         @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px); }
-            50% { transform: translateX(10px); }
-            75% { transform: translateX(-6px); }
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25%      { transform: translateX(-16px) rotate(-2deg); }
+            50%      { transform: translateX(16px) rotate(2deg); }
+            75%      { transform: translateX(-10px) rotate(-1deg); }
         }
-
-        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
     </style>
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <canvas id="confetti"></canvas>
+    <div id="bg"></div>
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <defs>
+            <linearGradient id="bgGradient" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#CFEAFF"/>
+                <stop offset="42%" stop-color="#E8F7FF"/>
+                <stop offset="72%" stop-color="#FFE8B8"/>
+                <stop offset="100%" stop-color="#F6C97A"/>
+            </linearGradient>
+            <radialGradient id="cardGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#6B4A1B" flood-opacity="0.28"/>
+            </filter>
+        </defs>
 
-    <div id="topZone">
-        <div id="targetCard">🐶</div>
-        <div id="animalLabel">Dog</div>
-    </div>
+        <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#bgGradient)"/>
 
-    <div id="bottomZone">
-        <div class="choice" id="btn0">🐶</div>
-        <div class="choice" id="btn1">🐱</div>
-    </div>
-<script>
+        <!-- Friendly sun (top right, clear of the exit button) -->
+        <circle cx="532" cy="140" r="58" fill="#FFE38A" opacity="0.9"/>
+        <circle cx="532" cy="140" r="42" fill="#FFD966" opacity="0.9"/>
+
+        <!-- Soft grass hills along the bottom -->
+        <ellipse cx="70" cy="1150" rx="470" ry="260" fill="#A8DB7A"/>
+        <ellipse cx="560" cy="1170" rx="430" ry="240" fill="#8FCC63"/>
+        <rect x="-3000" y="1060" width="6600" height="4000" fill="#7FBF58"/>
+
+        <circle cx="300" cy="300" r="250" fill="url(#cardGlow)"/>
+
+        <!-- Target animal card -->
+        <g id="targetCard" transform="translate(300 280)">
+            <g class="target-art" id="targetArt">
+                <rect x="-150" y="-150" width="300" height="300" rx="58" fill="#FFFFFF" stroke="#F4A261" stroke-width="12" filter="url(#softShadow)"/>
+                <text id="targetEmoji" x="0" y="12" text-anchor="middle" dominant-baseline="central" font-size="170">🐶</text>
+            </g>
+        </g>
+
+        <text id="animalLabel" x="300" y="512" text-anchor="middle" font-size="58" font-weight="800" letter-spacing="1" fill="#2B3A55">Dog</text>
+
+        <!-- Two big animal choices (filled by JS) -->
+        <g id="choices"></g>
+
+        <!-- Confetti sparkles (filled by JS) -->
+        <g id="confetti" pointer-events="none"></g>
+    </svg>
+
+    <script>
         // Robust history trap to block iOS swipe-back navigation
         history.pushState(null, '', location.href);
         history.pushState(null, '', location.href);
@@ -98,32 +119,48 @@
             history.pushState(null, '', location.href);
         });
 
-        // 3-Second Toddler-Proof Exit
+        // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
 
-        const startHold = e => {
+        function startHold(e) {
             e.stopPropagation();
             holdStart = Date.now();
             holdTimer = requestAnimationFrame(updateHold);
-        };
-        const updateHold = () => {
+        }
+        function updateHold() {
             const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
             exitFill.style.height = pct + '%';
             if (pct >= 100) window.location.href = '../index.html';
             else holdTimer = requestAnimationFrame(updateHold);
-        };
-        const cancelHold = e => {
+        }
+        function cancelHold(e) {
             e.stopPropagation();
             cancelAnimationFrame(holdTimer);
             exitFill.style.height = '0%';
-        };
-
+        }
         ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
         ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // Web Audio Sound Effects
+        // Scene helpers
+        const svg = document.getElementById('scene');
+        const choicesLayer = document.getElementById('choices');
+        const confettiLayer = document.getElementById('confetti');
+        const targetEmoji = document.getElementById('targetEmoji');
+        const animalLabel = document.getElementById('animalLabel');
+        const targetArt = document.getElementById('targetArt');
+        const NS = 'http://www.w3.org/2000/svg';
+        const W = 600, H = 1050;
+
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(NS, tag);
+            for (const k in attrs) el.setAttribute(k, attrs[k]);
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+
+        // Audio
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -134,9 +171,8 @@
                 source.buffer = buffer;
                 source.connect(audioCtx.destination);
                 source.start(0);
-            } catch(e) {}
+            } catch (e) {}
         }
-
         function playWrongSound() {
             ensureAudio();
             const osc = audioCtx.createOscillator();
@@ -144,14 +180,13 @@
             osc.type = 'sine';
             osc.frequency.setValueAtTime(190, audioCtx.currentTime);
             osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.25);
-            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start();
             osc.stop(audioCtx.currentTime + 0.28);
         }
-
         function playWinSound() {
             ensureAudio();
             const notes = [523.25, 659.25, 783.99, 1046.50];
@@ -161,7 +196,7 @@
                 osc.type = 'triangle';
                 osc.frequency.value = freq;
                 const t = audioCtx.currentTime + idx * 0.08;
-                gain.gain.setValueAtTime(0.25, t);
+                gain.gain.setValueAtTime(0.22, t);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
@@ -169,60 +204,6 @@
                 osc.stop(t + 0.5);
             });
         }
-
-        // Confetti Celebration
-        const canvas = document.getElementById('confetti');
-        const ctx = canvas.getContext('2d');
-        let w, h;
-        let particles = [];
-        const resize = () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-        };
-        window.addEventListener('resize', resize);
-        resize();
-
-        const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF9F1C', '#FFAFCC'];
-
-        function burstConfetti() {
-            for (let i = 0; i < 45; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 4 + Math.random() * 9;
-                particles.push({
-                    x: w / 2,
-                    y: h * 0.45,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 3,
-                    r: 8 + Math.random() * 8,
-                    color: sparkColors[i % sparkColors.length],
-                    alpha: 1
-                });
-            }
-        }
-
-        function loop() {
-            ctx.clearRect(0, 0, w, h);
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.vy += 0.25;
-                p.alpha -= 0.018;
-                if (p.alpha <= 0) {
-                    particles.splice(i, 1);
-                    continue;
-                }
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-            requestAnimationFrame(loop);
-        }
-        loop();
 
         // 36 Distinct iOS Animal Emojis
         const animals = [
@@ -261,76 +242,168 @@
             return deck.pop();
         }
 
-        const targetCard = document.getElementById('targetCard');
-        const animalLabel = document.getElementById('animalLabel');
-        const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
+        // Choices
+        const CHOICE_HALF = 125;
+        const HIT_HALF = 134;
+        const choiceCenters = [{ x: 145, y: 765 }, { x: 455, y: 765 }];
+        const choices = [];
+
+        function makeChoice(center, index) {
+            const g = svgEl('g', { class: 'choice', id: 'btn' + index, transform: `translate(${center.x} ${center.y})` });
+            const art = svgEl('g', { class: 'choice-art' });
+            const rect = svgEl('rect', {
+                class: 'choice-rect', x: -CHOICE_HALF, y: -CHOICE_HALF,
+                width: CHOICE_HALF * 2, height: CHOICE_HALF * 2, rx: 50,
+                fill: '#FFFFFF', stroke: '#4FB3BF', 'stroke-width': 10, filter: 'url(#softShadow)'
+            });
+            const emoji = svgEl('text', {
+                x: 0, y: 10, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+                'font-size': 140
+            }, '🐶');
+            art.appendChild(rect);
+            art.appendChild(emoji);
+            g.appendChild(art);
+            choicesLayer.appendChild(g);
+            const choice = { el: g, artEl: art, emojiEl: emoji, center };
+            choices.push(choice);
+            return choice;
+        }
+        choiceCenters.forEach((center, i) => makeChoice(center, i));
+
+        // Confetti
+        const particles = [];
+        function burstConfetti() {
+            const sparkColors = ['#FF595E', '#FFCA3A', '#8AC926', '#1982C4', '#FF9F1C', '#FFAFCC'];
+            for (let i = 0; i < 45; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 9;
+                const r = 8 + Math.random() * 9;
+                const el = svgEl('circle', { r: r.toFixed(1), fill: sparkColors[i % sparkColors.length] });
+                confettiLayer.appendChild(el);
+                particles.push({
+                    x: 300, y: 280,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    r, alpha: 1, el
+                });
+            }
+        }
+
+        // Game state
         let currentTarget = null;
         let locked = true;
-        let revealTimer = null;
+        let advanceTimer = null;
 
         function nextRound() {
-            locked = true;
-            clearTimeout(revealTimer);
-            document.body.classList.remove('wrong-flash', 'right-flash');
-
-            buttons.forEach(b => {
-                b.classList.remove('wrong', 'correct');
-                b.classList.add('hidden');
+            locked = false;
+            clearTimeout(advanceTimer);
+            choices.forEach(c => {
+                c.el.classList.remove('wrong', 'correct');
+                c.artEl.style.transform = 'scale(0.86)';
             });
 
             currentTarget = drawNextAnimal();
             const decoyPool = animals.filter(a => a.emoji !== currentTarget.emoji);
             const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
 
-            targetCard.textContent = currentTarget.emoji;
+            targetEmoji.textContent = currentTarget.emoji;
             animalLabel.textContent = currentTarget.name;
-            targetCard.style.transform = 'scale(0.8)';
-            requestAnimationFrame(() => {
-                targetCard.style.transform = 'scale(1)';
-            });
+            targetArt.style.transform = 'scale(0.84)';
 
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
-            buttons.forEach((btn, i) => {
-                btn.textContent = options[i].emoji;
+            choices.forEach((choice, i) => {
+                choice.el.dataset.animal = options[i].name;
+                choice.el.dataset.emoji = options[i].emoji;
+                choice.emojiEl.textContent = options[i].emoji;
             });
 
-            revealTimer = setTimeout(() => {
-                buttons.forEach(b => b.classList.remove('hidden'));
-                locked = false;
-            }, 2000);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    targetArt.style.transform = 'scale(1)';
+                    choices.forEach(c => { c.artEl.style.transform = 'scale(1)'; });
+                });
+            });
         }
 
-        function handlePick(idx) {
+        function handlePick(index) {
             if (locked) return;
-            const btn = buttons[idx];
-            if (btn.textContent === currentTarget.emoji) {
+            const choice = choices[index];
+            if (choice.el.dataset.emoji === currentTarget.emoji) {
                 locked = true;
                 playWinSound();
                 burstConfetti();
-                document.body.classList.remove('wrong-flash');
-                document.body.classList.add('right-flash');
-                btn.classList.add('correct');
-                targetCard.style.transform = 'scale(1.15)';
-                setTimeout(nextRound, 1200);
+                choice.el.classList.add('correct');
+                choice.artEl.style.transform = 'scale(1.1)';
+                targetArt.style.transform = 'scale(1.1)';
+                advanceTimer = setTimeout(nextRound, 1200);
             } else {
                 playWrongSound();
-                document.body.classList.add('wrong-flash');
-                btn.classList.remove('wrong');
-                void btn.offsetWidth;
-                btn.classList.add('wrong');
-                setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
+                choice.el.classList.remove('wrong');
+                void choice.el.getBoundingClientRect();
+                choice.el.classList.add('wrong');
+                setTimeout(() => choice.el.classList.remove('wrong'), 440);
             }
         }
 
-        buttons.forEach((btn, idx) => {
-            btn.addEventListener('touchstart', e => {
-                e.preventDefault();
-                handlePick(idx);
-            }, { passive: false });
-            btn.addEventListener('mousedown', () => handlePick(idx));
+        const tapPoint = svg.createSVGPoint();
+        function clientToScene(clientX, clientY) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return { x: clientX, y: clientY };
+            tapPoint.x = clientX;
+            tapPoint.y = clientY;
+            const p = tapPoint.matrixTransform(ctm.inverse());
+            return { x: p.x, y: p.y };
+        }
+
+        function handleTap(clientX, clientY) {
+            if (locked) return;
+            const p = clientToScene(clientX, clientY);
+            for (let i = 0; i < choices.length; i++) {
+                const c = choiceCenters[i];
+                if (Math.abs(p.x - c.x) <= HIT_HALF && Math.abs(p.y - c.y) <= HIT_HALF) {
+                    handlePick(i);
+                    return;
+                }
+            }
+        }
+
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
+        window.addEventListener('touchstart', e => {
+            if (isExitTarget(e.target)) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) handleTap(t.clientX, t.clientY);
+        }, { passive: false });
+        window.addEventListener('mousedown', e => {
+            if (isExitTarget(e.target)) return;
+            handleTap(e.clientX, e.clientY);
         });
 
+        let last = performance.now();
+        function loop(ts) {
+            const dt = Math.min(2.5, Math.max(0, (ts - last) / 16.667)) || 1;
+            last = ts;
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 0.25 * dt;
+                p.alpha -= 0.018 * dt;
+                if (p.alpha <= 0) {
+                    p.el.remove();
+                    particles.splice(i, 1);
+                    continue;
+                }
+                p.el.setAttribute('cx', p.x.toFixed(1));
+                p.el.setAttribute('cy', p.y.toFixed(1));
+                p.el.setAttribute('opacity', Math.max(0, p.alpha).toFixed(2));
+            }
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+
         nextRound();
-</script>
+    </script>
 </body>
 </html>
