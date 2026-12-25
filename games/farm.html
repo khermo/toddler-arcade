@@ -322,16 +322,18 @@
 
         // Animals in two side columns, clear of the barn, fence, and safe areas
         const W = 600;
+        const CARD_RADIUS = 78;
+        const ICON_SIZE = 96;
         const NS = 'http://www.w3.org/2000/svg';
         const scene = document.getElementById('scene');
         const sparkGroup = document.getElementById('sparks');
         const animals = [
-            { id: 'cow',     emoji: '🐄', x: 95,  y: 480 },
-            { id: 'pig',     emoji: '🐷', x: 505, y: 480 },
-            { id: 'sheep',   emoji: '🐑', x: 95,  y: 660 },
-            { id: 'chicken', emoji: '🐔', x: 505, y: 660 },
-            { id: 'horse',   emoji: '🐴', x: 95,  y: 840 },
-            { id: 'duck',    emoji: '🦆', x: 505, y: 840 }
+            { id: 'cow',     emoji: '🐄', x: 100, y: 450 },
+            { id: 'pig',     emoji: '🐷', x: 500, y: 450 },
+            { id: 'sheep',   emoji: '🐑', x: 100, y: 630 },
+            { id: 'chicken', emoji: '🐔', x: 500, y: 630 },
+            { id: 'horse',   emoji: '🐴', x: 100, y: 810 },
+            { id: 'duck',    emoji: '🦆', x: 500, y: 810 }
         ];
 
         animals.forEach((animal, index) => {
@@ -340,7 +342,7 @@
             g.setAttribute('transform', `translate(${animal.x}, ${animal.y})`);
 
             const card = document.createElementNS(NS, 'circle');
-            card.setAttribute('r', 58);
+            card.setAttribute('r', CARD_RADIUS);
             card.setAttribute('fill', '#ffffff');
             card.setAttribute('opacity', 0.92);
             card.setAttribute('stroke', '#bde0fe');
@@ -350,8 +352,8 @@
             const emoji = document.createElementNS(NS, 'text');
             emoji.setAttribute('class', 'emoji');
             emoji.setAttribute('text-anchor', 'middle');
-            emoji.setAttribute('y', 24);
-            emoji.setAttribute('font-size', 68);
+            emoji.setAttribute('y', Math.round(ICON_SIZE * 0.34));
+            emoji.setAttribute('font-size', ICON_SIZE);
             emoji.style.animationDelay = (index * 0.3) + 's';
             emoji.textContent = animal.emoji;
             g.appendChild(emoji);
@@ -365,7 +367,7 @@
                 g.classList.remove('bounce');
                 void g.getBBox;
                 g.classList.add('bounce');
-                sparkle(animal.x, animal.y - 70);
+                sparkle(animal.x, animal.y - CARD_RADIUS - 12);
             };
             g.addEventListener('touchstart', pick, { passive: false });
             g.addEventListener('mousedown', pick);
