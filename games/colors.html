@@ -54,13 +54,6 @@
             50%      { transform: translateX(16px) rotate(2deg); }
             75%      { transform: translateX(-10px) rotate(-1deg); }
         }
-        .star { animation: twinkle 2.4s ease-in-out infinite; }
-        .star:nth-child(2n) { animation-delay: -1.0s; }
-        .star:nth-child(3n) { animation-delay: -0.5s; }
-        @keyframes twinkle {
-            0%, 100% { opacity: 0.3; }
-            50% { opacity: 0.95; }
-        }
     </style>
 </head>
 <body>
@@ -84,19 +77,6 @@
 
         <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
         <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#bgGradient)"/>
-
-        <!-- Soft twinkles -->
-        <g fill="#ffffff">
-            <circle class="star" cx="92" cy="164" r="5"/>
-            <circle class="star" cx="154" cy="66" r="3.5"/>
-            <circle class="star" cx="478" cy="104" r="4.5"/>
-            <circle class="star" cx="544" cy="216" r="3.5"/>
-            <circle class="star" cx="70" cy="470" r="3.5"/>
-            <circle class="star" cx="538" cy="520" r="4"/>
-            <circle class="star" cx="92" cy="770" r="4.5"/>
-            <circle class="star" cx="520" cy="880" r="3.5"/>
-            <circle class="star" cx="300" cy="932" r="3"/>
-        </g>
 
         <circle cx="300" cy="320" r="235" fill="url(#targetGlow)"/>
 
