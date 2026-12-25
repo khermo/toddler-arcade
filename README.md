@@ -10,7 +10,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 ## Games Included
 - **Touch Pop / Bubbles:** Tap the screen to pop floating bubbles and shapes.
 - **Piano:** Musical notes and sounds at every tap.
-- **Colors & Lights:** Learn colors and interact with glowing lights.
+- **Color Match:** Pick the matching color from two big circles — each match bursts into confetti and moves to the next color.
 - **Match:** Simple matching games for toddlers.
 - **Christmas Peekaboo:** Tap gift boxes to peek out Santa, reindeer, and festive surprises with jingling bells and sparkles.
 - **Dino Eggs:** Tap wiggling eggs to pop out happy surprises — every 5 pops, the dino does a celebratory dance!

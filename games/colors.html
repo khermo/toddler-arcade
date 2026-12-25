@@ -4,88 +4,119 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Color Match</title>
+    <link rel="icon" href="../icon.png">
     <style>
-        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
-        body, html {
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
             margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-            background: #1a1a2e; font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-            display: flex; flex-direction: column; justify-content: space-between;
-            transition: background-color 0.35s ease;
+            background: #151533;
+            display: flex; justify-content: center; align-items: center;
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
         }
-        body.wrong-flash { background-color: #5c1922; }
-        body.right-flash { background-color: #194d33; }
-
+        /* Fixed full-screen backdrop: covers the entire screen including iOS safe areas */
+        #bg {
+            position: fixed; inset: 0; z-index: 0;
+            background: linear-gradient(180deg, #1c1c44 0%, #292966 55%, #151533 100%);
+        }
+        svg#scene {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (600 / 1050));
+            max-height: calc(100vw * (1050 / 600));
+            position: relative;
+            z-index: 1;
+        }
         #exitBtn {
-            position: fixed; top: 14px; left: 14px; width: 44px; height: 44px;
+            position: fixed;
+            top: calc(env(safe-area-inset-top, 0px) + 14px);
+            left: calc(env(safe-area-inset-left, 0px) + 14px);
+            width: 52px; height: 52px;
             border-radius: 50%; border: 2px solid rgba(255,255,255,0.2);
             background: rgba(0,0,0,0.35); color: rgba(255,255,255,0.4);
-            font-size: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; display: flex; align-items: center; justify-content: center;
             z-index: 100; overflow: hidden;
         }
-        #exitFill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(255, 89, 94, 0.7); z-index: -1; }
-
-        #topZone {
-            flex: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-            padding-top: 30px; gap: 16px;
+        #exitFill {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 0%;
+            background: rgba(255, 89, 94, 0.7); z-index: -1;
         }
-        #targetSwatch {
-            width: 185px; height: 185px; border-radius: 50%;
-            border: 8px solid rgba(255,255,255,0.85);
-            box-shadow: 0 12px 35px rgba(0,0,0,0.45);
-            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), background-color 0.25s;
+        .swatch-art, .choice-art {
+            transform-box: fill-box;
+            transform-origin: center;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
         }
-        #colorLabel {
-            color: #ffffff; font-size: 32px; font-weight: 800; letter-spacing: 1px;
-        }
-
-        #bottomZone {
-            flex: 1; display: flex; gap: 28px; padding: 10px 24px 45px 24px;
-            align-items: center; justify-content: center;
-        }
-        .choice {
-            width: 155px; height: 155px; border-radius: 50%;
-            border: 7px solid rgba(255,255,255,0.8);
-            box-shadow: 0 10px 26px rgba(0,0,0,0.4);
-            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s ease;
-        }
-        .choice.hidden {
-            opacity: 0;
-            transform: scale(0.7);
-            pointer-events: none;
-        }
-        .choice:active { transform: scale(0.92); }
-        .choice.wrong {
-            animation: shake 0.35s;
-            border-color: #FF595E;
-        }
-        .choice.correct {
-            transform: scale(1.12);
-            border-color: #ffffff;
-        }
-
+        .choice { cursor: pointer; }
+        .choice.wrong .choice-art { animation: shake 0.4s ease-in-out; }
         @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-10px); }
-            50% { transform: translateX(10px); }
-            75% { transform: translateX(-6px); }
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25%      { transform: translateX(-16px) rotate(-2deg); }
+            50%      { transform: translateX(16px) rotate(2deg); }
+            75%      { transform: translateX(-10px) rotate(-1deg); }
         }
-
-        canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+        .star { animation: twinkle 2.4s ease-in-out infinite; }
+        .star:nth-child(2n) { animation-delay: -1.0s; }
+        .star:nth-child(3n) { animation-delay: -0.5s; }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.95; }
+        }
     </style>
 </head>
 <body>
     <div id="exitBtn">🔒<div id="exitFill"></div></div>
-    <canvas id="confetti"></canvas>
+    <div id="bg"></div>
+    <svg id="scene" viewBox="0 0 600 1050" preserveAspectRatio="xMidYMid meet" overflow="visible">
+        <defs>
+            <linearGradient id="bgGradient" x1="0" y1="0" x2="0" y2="1050" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1c1c44"/>
+                <stop offset="55%" stop-color="#292966"/>
+                <stop offset="100%" stop-color="#151533"/>
+            </linearGradient>
+            <radialGradient id="targetGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="softShadow" x="-30%" y="-30%" width="160%" height="160%">
+                <feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#000000" flood-opacity="0.38"/>
+            </filter>
+        </defs>
 
-    <div id="topZone">
-        <div id="targetSwatch"></div>
-        <div id="colorLabel">Red</div>
-    </div>
+        <!-- Overscan: paints beyond the viewBox so tall/wide screens never show gaps -->
+        <rect x="-3000" y="-3000" width="6600" height="7050" fill="url(#bgGradient)"/>
 
-    <div id="bottomZone">
-        <div class="choice" id="btn0"></div>
-        <div class="choice" id="btn1"></div>
-    </div>
+        <!-- Soft twinkles -->
+        <g fill="#ffffff">
+            <circle class="star" cx="92" cy="164" r="5"/>
+            <circle class="star" cx="154" cy="66" r="3.5"/>
+            <circle class="star" cx="478" cy="104" r="4.5"/>
+            <circle class="star" cx="544" cy="216" r="3.5"/>
+            <circle class="star" cx="70" cy="470" r="3.5"/>
+            <circle class="star" cx="538" cy="520" r="4"/>
+            <circle class="star" cx="92" cy="770" r="4.5"/>
+            <circle class="star" cx="520" cy="880" r="3.5"/>
+            <circle class="star" cx="300" cy="932" r="3"/>
+        </g>
+
+        <circle cx="300" cy="320" r="235" fill="url(#targetGlow)"/>
+
+        <!-- Target color swatch -->
+        <g id="targetSwatch" transform="translate(300 300)">
+            <g class="swatch-art" id="swatchArt">
+                <circle r="156" fill="rgba(0,0,0,0.18)"/>
+                <circle id="targetColor" r="145" fill="#FF3B30" stroke="#ffffff" stroke-width="10" filter="url(#softShadow)"/>
+                <circle cx="-48" cy="-50" r="30" fill="#ffffff" opacity="0.28"/>
+            </g>
+        </g>
+
+        <text id="colorLabel" x="300" y="512" text-anchor="middle" font-size="66" font-weight="800" letter-spacing="1" fill="#FF3B30">Red</text>
+
+        <!-- Two big color choices (filled by JS) -->
+        <g id="choices"></g>
+
+        <!-- Confetti sparkles (filled by JS) -->
+        <g id="confetti" pointer-events="none"></g>
+    </svg>
 
     <script>
         // Robust history trap to block iOS swipe-back navigation
@@ -95,32 +126,48 @@
             history.pushState(null, '', location.href);
         });
 
-        // 3-Second Toddler-Proof Exit
+        // 3-Second Hold-to-Exit Logic
         const exitBtn = document.getElementById('exitBtn');
         const exitFill = document.getElementById('exitFill');
         let holdTimer, holdStart;
 
-        const startHold = e => {
+        function startHold(e) {
             e.stopPropagation();
             holdStart = Date.now();
             holdTimer = requestAnimationFrame(updateHold);
-        };
-        const updateHold = () => {
+        }
+        function updateHold() {
             const pct = Math.min(100, ((Date.now() - holdStart) / 3000) * 100);
             exitFill.style.height = pct + '%';
             if (pct >= 100) window.location.href = '../index.html';
             else holdTimer = requestAnimationFrame(updateHold);
-        };
-        const cancelHold = e => {
+        }
+        function cancelHold(e) {
             e.stopPropagation();
             cancelAnimationFrame(holdTimer);
             exitFill.style.height = '0%';
-        };
-
+        }
         ['touchstart', 'mousedown'].forEach(ev => exitBtn.addEventListener(ev, startHold, { passive: false }));
         ['touchend', 'mouseup', 'mouseleave'].forEach(ev => exitBtn.addEventListener(ev, cancelHold));
 
-        // Web Audio Sound Effects
+        // Scene helpers
+        const svg = document.getElementById('scene');
+        const choicesLayer = document.getElementById('choices');
+        const confettiLayer = document.getElementById('confetti');
+        const targetColor = document.getElementById('targetColor');
+        const colorLabel = document.getElementById('colorLabel');
+        const swatchArt = document.getElementById('swatchArt');
+        const NS = 'http://www.w3.org/2000/svg';
+        const W = 600, H = 1050;
+
+        function svgEl(tag, attrs, text) {
+            const el = document.createElementNS(NS, tag);
+            for (const k in attrs) el.setAttribute(k, attrs[k]);
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+
+        // Audio
         let audioCtx;
         function ensureAudio() {
             if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -131,9 +178,8 @@
                 source.buffer = buffer;
                 source.connect(audioCtx.destination);
                 source.start(0);
-            } catch(e) {}
+            } catch (e) {}
         }
-
         function playWrongSound() {
             ensureAudio();
             const osc = audioCtx.createOscillator();
@@ -141,14 +187,13 @@
             osc.type = 'sine';
             osc.frequency.setValueAtTime(190, audioCtx.currentTime);
             osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.25);
-            gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
             gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
             osc.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start();
             osc.stop(audioCtx.currentTime + 0.28);
         }
-
         function playWinSound() {
             ensureAudio();
             const notes = [523.25, 659.25, 783.99, 1046.50];
@@ -158,7 +203,7 @@
                 osc.type = 'triangle';
                 osc.frequency.value = freq;
                 const t = audioCtx.currentTime + idx * 0.08;
-                gain.gain.setValueAtTime(0.25, t);
+                gain.gain.setValueAtTime(0.22, t);
                 gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
@@ -167,60 +212,7 @@
             });
         }
 
-        // Confetti Celebration
-        const canvas = document.getElementById('confetti');
-        const ctx = canvas.getContext('2d');
-        let w, h;
-        let particles = [];
-        const resize = () => {
-            w = canvas.width = window.innerWidth;
-            h = canvas.height = window.innerHeight;
-        };
-        window.addEventListener('resize', resize);
-        resize();
-
-        function burstConfetti(mainHex) {
-            const sparkColors = [mainHex, '#FFFFFF', '#FFCA3A', '#8AC926', '#1982C4'];
-            for (let i = 0; i < 45; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 4 + Math.random() * 9;
-                particles.push({
-                    x: w / 2,
-                    y: h * 0.45,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed - 3,
-                    r: 8 + Math.random() * 8,
-                    color: sparkColors[i % sparkColors.length],
-                    alpha: 1
-                });
-            }
-        }
-
-        function loop() {
-            ctx.clearRect(0, 0, w, h);
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const p = particles[i];
-                p.x += p.vx;
-                p.y += p.vy;
-                p.vy += 0.25;
-                p.alpha -= 0.018;
-                if (p.alpha <= 0) {
-                    particles.splice(i, 1);
-                    continue;
-                }
-                ctx.save();
-                ctx.globalAlpha = p.alpha;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-            requestAnimationFrame(loop);
-        }
-        loop();
-
-        // 7 High-Contrast Toddler Colors
+        // Palette and non-repeating shuffle deck
         const palette = [
             { name: 'Red', hex: '#FF3B30' },
             { name: 'Blue', hex: '#007AFF' },
@@ -230,8 +222,6 @@
             { name: 'Purple', hex: '#AF52DE' },
             { name: 'Pink', hex: '#FF2D55' }
         ];
-
-        // Non-repeating shuffle deck
         let deck = [];
         function drawNextColor() {
             if (deck.length === 0) {
@@ -246,79 +236,163 @@
             return deck.pop();
         }
 
-        const targetSwatch = document.getElementById('targetSwatch');
-        const colorLabel = document.getElementById('colorLabel');
-        const buttons = [document.getElementById('btn0'), document.getElementById('btn1')];
+        // Choices
+        const CHOICE_RADIUS = 125;
+        const choiceCenters = [{ x: 150, y: 750 }, { x: 450, y: 750 }];
+        const choices = [];
+
+        function makeChoice(center, index) {
+            const g = svgEl('g', { class: 'choice', id: 'btn' + index, transform: `translate(${center.x} ${center.y})` });
+            const art = svgEl('g', { class: 'choice-art' });
+            const circle = svgEl('circle', {
+                r: CHOICE_RADIUS, fill: '#007AFF', stroke: '#ffffff',
+                'stroke-width': 8, filter: 'url(#softShadow)'
+            });
+            const shine = svgEl('circle', { cx: -40, cy: -42, r: 26, fill: '#ffffff', opacity: 0.25 });
+            art.appendChild(circle);
+            art.appendChild(shine);
+            g.appendChild(art);
+            choicesLayer.appendChild(g);
+            const choice = { el: g, artEl: art, fillEl: circle, center };
+            choices.push(choice);
+            return choice;
+        }
+        choiceCenters.forEach((center, i) => makeChoice(center, i));
+
+        // Confetti
+        const particles = [];
+        function burstConfetti(mainHex) {
+            const sparkColors = [mainHex, '#FFFFFF', '#FFCA3A', '#8AC926', '#1982C4'];
+            for (let i = 0; i < 45; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 4 + Math.random() * 9;
+                const r = 8 + Math.random() * 9;
+                const el = svgEl('circle', { r: r.toFixed(1), fill: sparkColors[i % sparkColors.length] });
+                confettiLayer.appendChild(el);
+                particles.push({
+                    x: 300, y: 430,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    r, alpha: 1, el
+                });
+            }
+        }
+
+        // Game state
         let currentTarget = null;
         let locked = true;
-        let revealTimer = null;
+        let advanceTimer = null;
 
         function nextRound() {
-            locked = true;
-            clearTimeout(revealTimer);
-            document.body.classList.remove('wrong-flash', 'right-flash');
-
-            buttons.forEach(b => {
-                b.classList.remove('wrong', 'correct');
-                b.classList.add('hidden');
+            locked = false;
+            clearTimeout(advanceTimer);
+            choices.forEach(c => {
+                c.el.classList.remove('wrong', 'correct');
+                c.artEl.style.transform = 'scale(0.82)';
             });
 
             currentTarget = drawNextColor();
             const decoyPool = palette.filter(c => c.name !== currentTarget.name);
             const decoy = decoyPool[Math.floor(Math.random() * decoyPool.length)];
 
-            targetSwatch.style.backgroundColor = currentTarget.hex;
+            targetColor.setAttribute('fill', currentTarget.hex);
             colorLabel.textContent = currentTarget.name;
-            colorLabel.style.color = currentTarget.hex;
-            targetSwatch.style.transform = 'scale(0.8)';
-            requestAnimationFrame(() => {
-                targetSwatch.style.transform = 'scale(1)';
-            });
+            colorLabel.setAttribute('fill', currentTarget.hex);
+            swatchArt.style.transform = 'scale(0.8)';
 
             const options = Math.random() < 0.5 ? [currentTarget, decoy] : [decoy, currentTarget];
-            buttons.forEach((btn, i) => {
-                btn.style.backgroundColor = options[i].hex;
-                btn.dataset.color = options[i].name;
+            choices.forEach((choice, i) => {
+                choice.el.dataset.color = options[i].name;
+                choice.fillEl.setAttribute('fill', options[i].hex);
             });
 
-            // 2-second delay before showing bottom choices
-            revealTimer = setTimeout(() => {
-                buttons.forEach(b => b.classList.remove('hidden'));
-                locked = false;
-            }, 2000);
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    swatchArt.style.transform = 'scale(1)';
+                    choices.forEach(c => { c.artEl.style.transform = 'scale(1)'; });
+                });
+            });
         }
 
-        function handlePick(idx) {
+        function handlePick(index) {
             if (locked) return;
-            const btn = buttons[idx];
-            if (btn.dataset.color === currentTarget.name) {
+            const choice = choices[index];
+            if (choice.el.dataset.color === currentTarget.name) {
                 locked = true;
                 playWinSound();
                 burstConfetti(currentTarget.hex);
-                document.body.classList.remove('wrong-flash');
-                document.body.classList.add('right-flash');
-                btn.classList.add('correct');
-                targetSwatch.style.transform = 'scale(1.15)';
-                setTimeout(nextRound, 1200);
+                choice.el.classList.add('correct');
+                choice.artEl.style.transform = 'scale(1.12)';
+                swatchArt.style.transform = 'scale(1.12)';
+                advanceTimer = setTimeout(nextRound, 1200);
             } else {
                 playWrongSound();
-                document.body.classList.add('wrong-flash');
-                btn.classList.remove('wrong');
-                void btn.offsetWidth;
-                btn.classList.add('wrong');
-                setTimeout(() => document.body.classList.remove('wrong-flash'), 400);
+                choice.el.classList.remove('wrong');
+                void choice.el.getBoundingClientRect();
+                choice.el.classList.add('wrong');
+                setTimeout(() => choice.el.classList.remove('wrong'), 420);
             }
         }
 
-        buttons.forEach((btn, idx) => {
-            btn.addEventListener('touchstart', e => {
-                e.preventDefault();
-                handlePick(idx);
-            }, { passive: false });
-            btn.addEventListener('mousedown', () => handlePick(idx));
+        let tapPoint = svg.createSVGPoint();
+        function clientToScene(clientX, clientY) {
+            const ctm = svg.getScreenCTM();
+            if (!ctm) return { x: clientX, y: clientY };
+            tapPoint.x = clientX;
+            tapPoint.y = clientY;
+            const p = tapPoint.matrixTransform(ctm.inverse());
+            return { x: p.x, y: p.y };
+        }
+
+        function handleTap(clientX, clientY) {
+            if (locked) return;
+            const p = clientToScene(clientX, clientY);
+            for (let i = 0; i < choices.length; i++) {
+                const c = choiceCenters[i];
+                if (Math.hypot(p.x - c.x, p.y - c.y) <= CHOICE_RADIUS * 1.12) {
+                    handlePick(i);
+                    return;
+                }
+            }
+        }
+
+        function isExitTarget(target) {
+            return target === exitBtn || exitBtn.contains(target);
+        }
+        window.addEventListener('touchstart', e => {
+            if (isExitTarget(e.target)) return;
+            e.preventDefault();
+            for (const t of e.changedTouches) handleTap(t.clientX, t.clientY);
+        }, { passive: false });
+        window.addEventListener('mousedown', e => {
+            if (isExitTarget(e.target)) return;
+            handleTap(e.clientX, e.clientY);
         });
 
+        let last = performance.now();
+        function loop(ts) {
+            const dt = Math.min(2.5, Math.max(0, (ts - last) / 16.667)) || 1;
+            last = ts;
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vy += 0.25 * dt;
+                p.alpha -= 0.018 * dt;
+                if (p.alpha <= 0) {
+                    p.el.remove();
+                    particles.splice(i, 1);
+                    continue;
+                }
+                p.el.setAttribute('cx', p.x.toFixed(1));
+                p.el.setAttribute('cy', p.y.toFixed(1));
+                p.el.setAttribute('opacity', Math.max(0, p.alpha).toFixed(2));
+            }
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+
         nextRound();
-</script>
+    </script>
 </body>
 </html>
