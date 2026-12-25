@@ -1,10 +1,16 @@
-const CACHE_NAME = 'toddler-arcade-v29';
+const CACHE_NAME = 'toddler-arcade-v30';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png',
   './dino.svg',
+  './sounds/cow.mp3',
+  './sounds/pig.mp3',
+  './sounds/sheep.mp3',
+  './sounds/chicken.mp3',
+  './sounds/horse.mp3',
+  './sounds/duck.mp3',
   './games/touch-pop.html',
   './games/bubbles.html',
   './games/piano.html',

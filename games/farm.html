@@ -165,12 +165,52 @@
         exitBtn.addEventListener('mouseup', cancelHold);
         exitBtn.addEventListener('mouseleave', cancelHold);
 
-        // Sound
+        // Sound: real CC0 animal recordings bundled locally and cached for offline play.
         // iOS Safari only grants audio activation on touchend/pointerup/click, not
         // touchstart. Unlock on every gesture type and queue sounds requested while
         // the context is still suspended so the very first tap plays once unlocked.
         let audioCtx = null;
         const pendingAudio = [];
+        const soundBuffers = {};
+        const soundDecodes = {};
+        const SOUND_URLS = {
+            cow: '../sounds/cow.mp3',
+            pig: '../sounds/pig.mp3',
+            sheep: '../sounds/sheep.mp3',
+            chicken: '../sounds/chicken.mp3',
+            horse: '../sounds/horse.mp3',
+            duck: '../sounds/duck.mp3'
+        };
+
+        // Start fetching immediately so the clips are ready before the first tap.
+        const soundLoads = {};
+        Object.keys(SOUND_URLS).forEach(id => {
+            soundLoads[id] = fetch(SOUND_URLS[id])
+                .then(response => {
+                    if (!response.ok) throw new Error('Sound load failed: ' + response.status);
+                    return response.arrayBuffer();
+                })
+                .catch(() => null);
+        });
+
+        function decodeSound(id, ctx) {
+            if (!soundDecodes[id]) {
+                soundDecodes[id] = soundLoads[id].then(data => {
+                    if (!data) return null;
+                    return new Promise(resolve => {
+                        try {
+                            ctx.decodeAudioData(data, resolve, () => resolve(null));
+                        } catch (e) {
+                            resolve(null);
+                        }
+                    });
+                }).then(buffer => {
+                    if (buffer) soundBuffers[id] = buffer;
+                    return buffer;
+                });
+            }
+            return soundDecodes[id];
+        }
 
         function getAudioContext() {
             if (!audioCtx) {
@@ -179,6 +219,7 @@
                 try {
                     audioCtx = new AudioCtor();
                     audioCtx.addEventListener('statechange', drainPendingAudio);
+                    Object.keys(SOUND_URLS).forEach(id => decodeSound(id, audioCtx));
                 } catch (e) {
                     audioCtx = null;
                 }
@@ -241,60 +282,42 @@
             unlockAudio();
         }
 
-        function tone(freq, time, dur, type, vol, endFreq) {
-            withAudio(ctx => {
-                const t = ctx.currentTime + time;
-                const osc = ctx.createOscillator();
+        function startSound(ctx, buffer) {
+            if (!buffer || ctx.state !== 'running') return;
+            try {
+                const source = ctx.createBufferSource();
                 const gain = ctx.createGain();
-                osc.type = type || 'sine';
-                osc.frequency.setValueAtTime(freq, t);
-                if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
-                gain.gain.setValueAtTime(vol || 0.25, t);
-                gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
-                osc.connect(gain);
+                source.buffer = buffer;
+                gain.gain.value = 1;
+                source.connect(gain);
                 gain.connect(ctx.destination);
-                osc.start(t);
-                osc.stop(t + dur);
+                source.onended = () => {
+                    try { source.disconnect(); gain.disconnect(); } catch (e) {}
+                };
+                source.start(0);
+            } catch (e) {}
+        }
+
+        function playAnimal(id) {
+            withAudio(ctx => {
+                if (soundBuffers[id]) {
+                    startSound(ctx, soundBuffers[id]);
+                    return;
+                }
+                decodeSound(id, ctx).then(buffer => {
+                    if (buffer && ctx.state === 'running') startSound(ctx, buffer);
+                });
             });
         }
-        // Delightful, joyous musical toy xylophone/chime jingles for each farm animal
+
+        // Real recordings replace the old synthesized chimes.
         const sounds = {
-            cow() {
-                // Warm rich low chord (C3, G3, C4)
-                [130.81, 196.00, 261.63].forEach((freq, i) => {
-                    tone(freq, i * 0.05, 0.4, 'triangle', 0.25);
-                });
-            },
-            pig() {
-                // Bouncy cute mid chimes (E4, G4, C5)
-                [329.63, 392.00, 523.25].forEach((freq, i) => {
-                    tone(freq, i * 0.06, 0.3, 'sine', 0.22);
-                });
-            },
-            sheep() {
-                // Gentle melodic arpeggio (D4, F#4, A4)
-                [293.66, 369.99, 440.00].forEach((freq, i) => {
-                    tone(freq, i * 0.06, 0.35, 'triangle', 0.2);
-                });
-            },
-            chicken() {
-                // Bright playful staccato notes (G4, B4, D5, G5)
-                [392.00, 493.88, 587.33, 783.99].forEach((freq, i) => {
-                    tone(freq, i * 0.05, 0.25, 'sine', 0.2);
-                });
-            },
-            horse() {
-                // Galloping joyful chime sequence (C4, E4, G4, C5)
-                [261.63, 329.63, 392.00, 523.25].forEach((freq, i) => {
-                    tone(freq, i * 0.07, 0.3, 'triangle', 0.22);
-                });
-            },
-            duck() {
-                // Playful bouncy chord (A3, D4, F4)
-                [220.00, 293.66, 349.23].forEach((freq, i) => {
-                    tone(freq, i * 0.06, 0.3, 'sine', 0.22);
-                });
-            }
+            cow() { playAnimal('cow'); },
+            pig() { playAnimal('pig'); },
+            sheep() { playAnimal('sheep'); },
+            chicken() { playAnimal('chicken'); },
+            horse() { playAnimal('horse'); },
+            duck() { playAnimal('duck'); }
         };
 
         // Animals in two side columns, clear of the barn, fence, and safe areas
