@@ -12,7 +12,7 @@ A collection of delightful, simple, and safe browser games designed specifically
 - **Piano:** Musical notes and sounds at every tap.
 - **Colors & Lights:** Learn colors and interact with glowing lights.
 - **Match:** Simple matching games for toddlers.
-- **Christmas & Toddler Games:** Special themed interactive fun.
+- **Christmas Peekaboo:** Tap gift boxes to peek out Santa, reindeer, and festive surprises with jingling bells and sparkles.
 - **Dino Eggs:** Tap wiggling eggs to pop out happy surprises — every 5 pops, the dino does a celebratory dance!
 - **Build a Snowman:** Tap the hat, scarf, carrot, coal, buttons, and stick arms floating around the snowman to dress him up — with falling snow and a dancing celebration when he's complete!
 - **Fireworks Tap:** Tap anywhere in the night sky to launch rockets that explode into colorful fireworks with booms and sparkles.
