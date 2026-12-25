@@ -149,47 +149,112 @@
         }
 
         // Audio
-        let audioCtx;
-        function ensureAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+        // iOS Safari only grants audio activation on touchend/pointerup/click, not
+        // touchstart. Unlock on every gesture type and queue sounds requested while
+        // the context is still suspended so the very first tap plays once unlocked.
+        let audioCtx = null;
+        const pendingAudio = [];
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtor) return null;
+                try {
+                    audioCtx = new AudioCtor();
+                    audioCtx.addEventListener('statechange', drainPendingAudio);
+                } catch (e) {
+                    audioCtx = null;
+                }
+            }
+            return audioCtx;
+        }
+
+        function drainPendingAudio() {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+            const now = performance.now();
+            while (pendingAudio.length) {
+                const item = pendingAudio.shift();
+                if (now - item.at > 2000) continue;
+                try { item.play(audioCtx); } catch (e) {}
+            }
+        }
+
+        function unlockAudio() {
+            const ctx = getAudioContext();
+            if (!ctx || ctx.state === 'closed') return;
+            if (ctx.state === 'running') {
+                drainPendingAudio();
+                return;
+            }
             try {
-                const buffer = audioCtx.createBuffer(1, 1, 22050);
-                const source = audioCtx.createBufferSource();
+                const buffer = ctx.createBuffer(1, 1, 22050);
+                const source = ctx.createBufferSource();
                 source.buffer = buffer;
-                source.connect(audioCtx.destination);
+                source.connect(ctx.destination);
                 source.start(0);
             } catch (e) {}
+            try {
+                const resumePromise = ctx.resume();
+                if (resumePromise && resumePromise.then) {
+                    resumePromise.then(drainPendingAudio).catch(() => {});
+                }
+            } catch (e) {}
         }
+
+        // Capture phase so audio unlocks before any game tap handler runs.
+        ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown']
+            .forEach(type => window.addEventListener(type, e => {
+                if (e.target && e.target.closest && e.target.closest('#exitBtn')) return;
+                unlockAudio();
+            }, { capture: true, passive: true }));
+
+        function withAudio(play) {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            if (ctx.state === 'running') {
+                play(ctx);
+                return;
+            }
+            // Keep the first sound; on iOS touchstart has no activation yet, so
+            // touchend/pointerup will resume the context and flush the queue.
+            pendingAudio.push({ play, at: performance.now() });
+            if (pendingAudio.length > 4) pendingAudio.shift();
+            unlockAudio();
+        }
+
         function playWrongSound() {
-            ensureAudio();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(190, audioCtx.currentTime);
-            osc.frequency.linearRampToValueAtTime(140, audioCtx.currentTime + 0.25);
-            gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.28);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.28);
+            withAudio(ctx => {
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.linearRampToValueAtTime(140, now + 0.25);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            });
         }
         function playWinSound() {
-            ensureAudio();
-            const notes = [523.25, 659.25, 783.99, 1046.50];
-            notes.forEach((freq, idx) => {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.value = freq;
-                const t = audioCtx.currentTime + idx * 0.08;
-                gain.gain.setValueAtTime(0.22, t);
-                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(t);
-                osc.stop(t + 0.5);
+            withAudio(ctx => {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                const now = ctx.currentTime;
+                notes.forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+                    const t = now + idx * 0.08;
+                    gain.gain.setValueAtTime(0.22, t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.5);
+                });
             });
         }
 

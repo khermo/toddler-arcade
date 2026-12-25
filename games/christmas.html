@@ -175,34 +175,96 @@
         }
 
         // Audio: sparkling jingle-bell arpeggio
-        let audioCtx;
-        function ensureAudio() {
-            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
+        // iOS Safari only grants audio activation on touchend/pointerup/click, not
+        // touchstart. Unlock on every gesture type and queue sounds requested while
+        // the context is still suspended so the very first tap plays once unlocked.
+        let audioCtx = null;
+        const pendingAudio = [];
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                const AudioCtor = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtor) return null;
+                try {
+                    audioCtx = new AudioCtor();
+                    audioCtx.addEventListener('statechange', drainPendingAudio);
+                } catch (e) {
+                    audioCtx = null;
+                }
+            }
+            return audioCtx;
+        }
+
+        function drainPendingAudio() {
+            if (!audioCtx || audioCtx.state !== 'running') return;
+            const now = performance.now();
+            while (pendingAudio.length) {
+                const item = pendingAudio.shift();
+                if (now - item.at > 2000) continue;
+                try { item.play(audioCtx); } catch (e) {}
+            }
+        }
+
+        function unlockAudio() {
+            const ctx = getAudioContext();
+            if (!ctx || ctx.state === 'closed') return;
+            if (ctx.state === 'running') {
+                drainPendingAudio();
+                return;
+            }
             try {
-                const buffer = audioCtx.createBuffer(1, 1, 22050);
-                const source = audioCtx.createBufferSource();
+                const buffer = ctx.createBuffer(1, 1, 22050);
+                const source = ctx.createBufferSource();
                 source.buffer = buffer;
-                source.connect(audioCtx.destination);
+                source.connect(ctx.destination);
                 source.start(0);
             } catch (e) {}
+            try {
+                const resumePromise = ctx.resume();
+                if (resumePromise && resumePromise.then) {
+                    resumePromise.then(drainPendingAudio).catch(() => {});
+                }
+            } catch (e) {}
         }
+
+        // Capture phase so audio unlocks before any game tap handler runs.
+        ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'click', 'keydown']
+            .forEach(type => window.addEventListener(type, e => {
+                if (e.target && e.target.closest && e.target.closest('#exitBtn')) return;
+                unlockAudio();
+            }, { capture: true, passive: true }));
+
+        function withAudio(play) {
+            const ctx = getAudioContext();
+            if (!ctx) return;
+            if (ctx.state === 'running') {
+                play(ctx);
+                return;
+            }
+            // Keep the first sound; on iOS touchstart has no activation yet, so
+            // touchend/pointerup will resume the context and flush the queue.
+            pendingAudio.push({ play, at: performance.now() });
+            if (pendingAudio.length > 4) pendingAudio.shift();
+            unlockAudio();
+        }
+
         const pentatonicNotes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
         function playPentatonicJingle() {
-            ensureAudio();
-            for (let i = 0; i < 3; i++) {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.frequency.value = pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)];
-                osc.type = 'sine';
-                const now = audioCtx.currentTime + i * 0.06;
-                gain.gain.setValueAtTime(0.22, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.start(now);
-                osc.stop(now + 0.6);
-            }
+            withAudio(ctx => {
+                for (let i = 0; i < 3; i++) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.frequency.value = pentatonicNotes[Math.floor(Math.random() * pentatonicNotes.length)];
+                    osc.type = 'sine';
+                    const now = ctx.currentTime + i * 0.06;
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                }
+            });
         }
 
         // Peekaboo gift boxes
